@@ -9,9 +9,6 @@ Disallow: /
 # Sitemap
 Sitemap: https://sujalsule.in/sitemap.xml
 
-# Crawl-delay (be polite)
-Crawl-delay: 1
-
 # Allow all major bots explicitly
 User-agent: Googlebot
 Allow: /
