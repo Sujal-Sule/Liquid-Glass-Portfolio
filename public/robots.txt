@@ -16,6 +16,10 @@ Crawl-delay: 1
 User-agent: Googlebot
 Allow: /
 
+# Brave Search Bot
+User-agent: Bravebot
+Allow: /
+
 User-agent: Bingbot
 Allow: /
 
