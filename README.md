@@ -66,40 +66,6 @@ This portfolio is built to achieve perfect lighthouse metrics while running inte
 
 ---
 
-## ⚡ Setup & Local Development
-
-### 1. Replicate Codebase
-```bash
-git clone https://github.com/<YOUR-USERNAME>/Liquid-Glass-Portfolio.git
-cd Liquid-Glass-Portfolio
-npm install
-```
-
-### 2. Configure Local Environment (`.env`)
-Create a `.env` file in the root workspace directory:
-```env
-VITE_HERO_VIDEO_URL="your-hero-video-url"
-VITE_EXPERT_VIDEO_URL="your-expertise-video-url"
-VITE_PROJECTS_VIDEO_URL="your-projects-video-url"
-VITE_HACKATHONS_VIDEO_URL="your-hackathons-video-url"
-GMAIL_USER="your-email@gmail.com"
-GMAIL_PASS="your-gmail-16-char-app-password"
-```
-
-### 3. Run Dev Server
-```bash
-# Starts both the React SPA and the Node SMTP service
-npm run dev
-```
-
-### 4. Build Production Target
-```bash
-npm run build
-```
-Creates static frontend assets inside `dist/` and compiles the high-speed server into `dist/server.cjs`.
-
----
-
 <div align="center">
 💧 Crafted with absolute visual precision and core engineering efficiency. 💧
 </div>
