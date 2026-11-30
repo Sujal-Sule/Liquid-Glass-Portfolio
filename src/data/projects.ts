@@ -21,7 +21,7 @@ export interface ProjectData {
     name: string;
     organizer: string;
     year: string;
-    award: string;
+    award?: string;
     role: string;
   };
 
@@ -37,11 +37,11 @@ export const projects: ProjectData[] = [
   {
     id: "PROJECT 01",
     slug: "skillswap",
-    title: "SkillSwap Platform",
+    title: "SkillSwap",
     tagline: "AI-Powered Collaborative Skill Exchange",
-    year: "2025",
+    year: "2026",
     description:
-      "A collaborative skill exchange platform focused on connecting users through learning, mentorship, and real-world collaboration.",
+      "Real-time peer-to-peer skill exchange platform. Engineered WebSocket-based live workspace sync and Gemini AI matching to pair learners instantly.",
     seoTitle:
       "SkillSwap — AI-Powered Skill Exchange Platform | Sujal Sule Project",
     seoDescription:
@@ -95,7 +95,7 @@ export const projects: ProjectData[] = [
       role: "Full-Stack Developer (Solo Creator)",
     },
     live: "https://skillswap.sujalsule.in",
-    github: "https://github.com/Sujal-Sule",
+    github: "https://github.com/Sujal-Sule/SkillSwap-Minor-Project",
     imageIndex: 0,
   },
   {
@@ -103,9 +103,9 @@ export const projects: ProjectData[] = [
     slug: "safepulse",
     title: "SafePulse",
     tagline: "AI-Driven Smart Crowd Monitoring & Emergency Response",
-    year: "2025",
+    year: "2026",
     description:
-      "An AI-driven crowd monitoring and emergency response system designed for smart city and public safety management.",
+      "Smart-city crowd monitoring and emergency response platform. Built Mapbox GL live density heatmaps and sub-second Firebase sensor streaming with automated threshold alerting.",
     seoTitle:
       "SafePulse — Smart Crowd Safety & Emergency Response System | Sujal Sule",
     seoDescription:
@@ -158,7 +158,7 @@ export const projects: ProjectData[] = [
       role: "Full-Stack Developer",
     },
     live: "https://safepulse.teamcodezilla.in",
-    github: "https://github.com/Sujal-Sule",
+    github: "https://github.com/Sujal-Sule/SafePulse",
     imageIndex: 1,
   },
   {
@@ -166,9 +166,9 @@ export const projects: ProjectData[] = [
     slug: "echobook",
     title: "EchoBook",
     tagline: "Immersive AI-Powered Dynamic Storytelling",
-    year: "2025",
+    year: "2026",
     description:
-      "A modern social/content-sharing web platform focused on interaction, engagement, and scalable user experiences.",
+      "Multimodal storytelling platform for real-time voice and text interaction. Built multi-turn conversation state management over WebSockets and the Gemini Live API.",
     seoTitle:
       "EchoBook — Gemini AI Dynamic Storytelling Platform | Sujal Sule",
     seoDescription:
@@ -217,11 +217,10 @@ export const projects: ProjectData[] = [
       name: "Gemini Live Agent Challenge",
       organizer: "Google Cloud — Global Hackathon",
       year: "2026",
-      award: "Participant & Builder",
       role: "AI Integration & Frontend Lead",
     },
     live: "https://echobook.sujalsule.in",
-    github: "https://github.com/Sujal-Sule",
+    github: "https://github.com/Sujal-Sule/EchoBook",
     imageIndex: 2,
   },
   {
@@ -231,7 +230,7 @@ export const projects: ProjectData[] = [
     tagline: "Intelligent Traffic & Crowd Flow Management",
     year: "2025",
     description:
-      "An intelligent traffic and crowd flow management system built to improve urban mobility, safety, and real-time monitoring.",
+      "Urban traffic and crowd flow analytics dashboard. Built Leaflet spatial flow-vector layers and FastAPI time-series congestion prediction for live rerouting.",
     seoTitle:
       "SafeFlow — Intelligent Traffic & Crowd Flow Management System | Sujal Sule",
     seoDescription:
@@ -274,7 +273,7 @@ export const projects: ProjectData[] = [
     architecture:
       "SafeFlow follows a client-server architecture with a React/TypeScript frontend rendering Leaflet maps with custom traffic overlay layers. The FastAPI/Python backend processes incoming sensor data streams, computes flow metrics (velocity, density, throughput), and serves them via REST endpoints. Historical data is analyzed using time-series algorithms to generate congestion predictions. The system is designed for modular zone management, allowing city authorities to monitor and manage individual traffic sectors independently.",
     live: "https://safeflow.teamcodezilla.in",
-    github: "https://github.com/Sujal-Sule",
+    github: "https://github.com/Sujal-Sule/Team_CodeZilla_SafeFlow_INNOTHON2.0",
     imageIndex: 3,
   },
   {
@@ -284,7 +283,7 @@ export const projects: ProjectData[] = [
     tagline: "Blockchain-Powered Supply Chain Traceability",
     year: "2026",
     description:
-      "A blockchain-powered supply chain traceability platform with real-time tracking, IoT telemetry, and dual-client architecture.",
+      "Blockchain-powered supply chain traceability platform. Engineered immutable on-chain provenance writes, FastAPI IoT telemetry streaming over WebSockets, and a dual-client React + Expo app.",
     seoTitle:
       "Origyn — Blockchain Supply Chain Traceability Platform | Sujal Sule",
     seoDescription:
@@ -334,7 +333,6 @@ export const projects: ProjectData[] = [
       name: "BGI Hackathon",
       organizer: "Blockchain Supply Chain Challenge",
       year: "2026",
-      award: "First Web3 & Blockchain Build",
       role: "Full-Stack Web3 Developer (Solo Creator)",
     },
     github: "https://github.com/Sujal-Sule/Origyn",
@@ -347,7 +345,7 @@ export const projects: ProjectData[] = [
     tagline: "AI-Powered Preventive Health Ecosystem",
     year: "2025",
     description:
-      "A preventive health ecosystem featuring Gemini-driven medical advice, real-time yoga posture correction, RAG analysis, and fall detection.",
+      "AI-powered preventive health ecosystem. Built TensorFlow human-pose yoga posture correction, custom medical RAG document analysis with Gemini, and real-time OpenCV fall detection.",
     seoTitle:
       "AAROGYA AI — Preventive Health Platform with AI & Pose Estimation | Sujal Sule",
     seoDescription:
@@ -396,7 +394,6 @@ export const projects: ProjectData[] = [
       name: "HACKATRON by IIITM Gwalior",
       organizer: "Infotsav '25",
       year: "2025",
-      award: "Participant & Creator",
       role: "Lead Full-Stack & AI Developer (Solo Creator)",
     },
     github: "https://github.com/Sujal-Sule/Team_CodeZilla_AAROGYA.AI",

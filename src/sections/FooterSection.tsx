@@ -16,6 +16,7 @@ export default function FooterSection() {
     { name: 'Portfolio', target: 'portfolio' },
     { name: 'Expertise', target: 'expertise' },
     { name: 'About', target: 'about' },
+    { name: 'Experience', target: 'experience' },
     { name: 'Tech Stack', target: 'stack' },
     { name: 'Projects', target: 'archives' },
     { name: 'Hackathons', target: 'hackathons' },
@@ -30,7 +31,6 @@ export default function FooterSection() {
     { name: 'GitHub', href: 'https://github.com/Sujal-Sule' },
     { name: 'LinkedIn', href: 'https://www.linkedin.com/in/sujal-sule/' },
     { name: 'X / Twitter', href: 'https://x.com/SujalSule_31' },
-    { name: 'Instagram', href: 'https://www.instagram.com/sujal_sule31' },
   ];
 
   return (

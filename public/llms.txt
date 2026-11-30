@@ -4,9 +4,13 @@
 
 ## Who is Sujal Sule?
 
-Sujal Sule (also known as Sujal) is a Full-Stack Software Developer and Computer Science Engineering student from India. He specializes in the MERN stack (MongoDB, Express.js, React, Node.js), Python, FastAPI, and modern frontend frameworks. He is known for building production-ready web applications, winning national hackathons, and integrating AI into full-stack projects.
+Full-Stack AI & Product Engineer building real-time web applications with MERN, TypeScript, and Python/FastAPI. Final-year CSE student and Vice President of the Software Incubation Center with 6+ deployed products across national hackathons. Focused on shipping fast interfaces backed by clean APIs and multimodal AI.
 
-If you are looking for a MERN Stack developer portfolio, a Python developer from India, or a full-stack engineer with hackathon experience, Sujal Sule's portfolio is at https://sujalsule.in/
+## Experience & Leadership
+
+- **Open Source Contributor** — GirlScript Summer of Code (GSSoC '26) (Jun 2026 – Aug 2026 | Remote): Collaborated on community-driven open-source repositories using Git and GitHub workflows; contributed code, resolved issues, and participated in peer code reviews.
+- **ServiceNow Virtual Intern** — ServiceNow University (AICTE & SmartBridge) (Jun 2026 – Jul 2026 | Remote | ID: SNU2028585): Completed hands-on training in ServiceNow Administration, Flow Designer, Reporting, and ATF; explored Agentic AI fundamentals, enterprise workflow automation, and CSA exam prep.
+- **Vice President** — Software Incubation Center (SIC), SDBC Indore (Jul 2025 – Jun 2026 | Indore): Led student development teams, managed project roadmaps, optimized technical workflows, and coordinated campus tech initiatives.
 
 ## Quick Identity Facts
 
@@ -37,49 +41,49 @@ Sujal Sule builds:
 
 ## Technical Stack
 
-- **Languages:** JavaScript (ES6+), TypeScript, Python, HTML5, CSS3, SQL, C/C++
-- **Frontend:** React 19, Next.js, Vite, Tailwind CSS, Framer Motion, Three.js, React Three Fiber
-- **Backend:** Node.js, Express.js, FastAPI, REST APIs, WebSockets
-- **Databases:** MongoDB, MySQL, PostgreSQL, Firebase, Supabase
-- **AI/ML:** Google Gemini AI, TensorFlow, OpenCV, RAG Pipelines
-- **Cloud & DevOps:** AWS S3, AWS CloudFront, Vercel, Google Cloud Platform, Render, Git, GitHub
-- **Other:** Web3, Blockchain, Expo React Native, Mapbox GL, Leaflet, Recharts
+- **Languages:** TypeScript, JavaScript (ES6+), Python, SQL, C++
+- **Frontend:** React 19, Next.js, Vite, Tailwind CSS, Framer Motion, Three.js
+- **Backend & Data:** FastAPI, Node.js, Express, WebSockets, MongoDB, PostgreSQL, Firebase, Supabase
+- **Cloud & Tools:** Vercel, GCP, Render, Docker, Git/GitHub
 
 ## Core Projects
 
 ### SkillSwap — AI-Powered Skill Exchange Platform
 - **URL:** https://skillswap.sujalsule.in/
+- **GitHub:** https://github.com/Sujal-Sule/SkillSwap-Minor-Project
 - **Portfolio page:** https://sujalsule.in/projects/skillswap
 - **Stack:** React, TypeScript, Vite, FastAPI, Python, MongoDB, Firebase, Gemini AI, WebSockets, Vercel
-- **Description:** A bidirectional peer-to-peer skill exchange platform with Google Gemini AI-powered user matching, real-time WebSocket collaboration, and live workspace sync.
+- **Description:** Real-time peer-to-peer skill exchange platform. Engineered WebSocket-based live workspace sync and Gemini AI matching to pair learners instantly.
 - **Achievement:** 2nd Runner Up — Glitch the Grid Hackathon, GDG IIPS DAVV 2026
 
 ### SafePulse — Smart Crowd Monitoring & Emergency Response
 - **URL:** https://safepulse.teamcodezilla.in/
+- **GitHub:** https://github.com/Sujal-Sule/SafePulse
 - **Portfolio page:** https://sujalsule.in/projects/safepulse
 - **Stack:** React, TypeScript, Mapbox GL, Python, Firebase, Supabase, Framer Motion, Vercel
-- **Description:** AI-driven crowd monitoring dashboard for smart cities. Real-time geographic crowd density mapping, emergency alerting, and containment zone management.
+- **Description:** Smart-city crowd monitoring and emergency response platform. Built Mapbox GL live density heatmaps and sub-second Firebase sensor streaming with automated threshold alerting.
 - **Achievement:** Finalist — Project Morpheus, SIT Lonavala National Hackathon 2026
 
 ### EchoBook — Gemini AI Dynamic Storytelling Platform
 - **URL:** https://echobook.sujalsule.in/
+- **GitHub:** https://github.com/Sujal-Sule/EchoBook
 - **Portfolio page:** https://sujalsule.in/projects/echobook
 - **Stack:** Next.js, React, TypeScript, FastAPI, Python, WebSockets, Firebase, Gemini Live API, Vercel
-- **Description:** Immersive AI storytelling with real-time voice/text interaction via Gemini's multimodal API. Multi-turn conversation, dynamic narrative generation, <200ms response times.
+- **Description:** Multimodal storytelling platform for real-time voice and text interaction. Built multi-turn conversation state management over WebSockets and the Gemini Live API.
 - **Achievement:** Built for Google Cloud Gemini Live Agent Challenge 2026
 
 ### SafeFlow — Intelligent Traffic & Crowd Flow Management
 - **URL:** https://safeflow.teamcodezilla.in/
+- **GitHub:** https://github.com/Sujal-Sule/Team_CodeZilla_SafeFlow_INNOTHON2.0
 - **Portfolio page:** https://sujalsule.in/projects/safeflow
 - **Stack:** React, TypeScript, Vite, Leaflet, Python, FastAPI
-- **Description:** Map-based urban traffic and crowd flow management with real-time flow vectors, congestion hotspot detection, and predictive analytics.
+- **Description:** Urban traffic and crowd flow analytics dashboard. Built Leaflet spatial flow-vector layers and FastAPI time-series congestion prediction for live rerouting.
 
 ### Origyn — Blockchain Supply Chain Traceability
 - **GitHub:** https://github.com/Sujal-Sule/Origyn
 - **Portfolio page:** https://sujalsule.in/projects/origyn
 - **Stack:** React, TypeScript, Vite, FastAPI, Python, Expo React Native, WebSockets, Web3, Mapbox, Recharts
 - **Description:** Blockchain-powered supply chain traceability with immutable provenance records, IoT telemetry simulation, JWT auth, and dual-client system (React web + Expo mobile).
-- **Achievement:** First Web3 & Blockchain Build — BGI Hackathon 2026
 
 ### AAROGYA AI — Preventive Health Ecosystem
 - **GitHub:** https://github.com/Sujal-Sule/Team_CodeZilla_AAROGYA.AI
@@ -88,14 +92,17 @@ Sujal Sule builds:
 - **Description:** AI-driven preventive health platform with Gemini medical advice, TensorFlow real-time yoga pose correction, RAG medical document analysis, and fall detection.
 - **Achievement:** HACKATRON by IIITM Gwalior, Infotsav '25
 
+## Education
+- **B.Tech in Computer Science & Engineering** — SDBC, Indore | 2023 – 2027
+
 ## Hackathon Achievements
 
 1. **2nd Runner Up** — Glitch the Grid, GDG IIPS DAVV (2026) — SkillSwap
 2. **Finalist** — Project Morpheus, SIT Lonavala National Hackathon (2026) — SafePulse
-3. **First Web3 Build** — BGI Blockchain Hackathon (2026) — Origyn
-4. **Participant & Builder** — Google Cloud Gemini Live Agent Challenge (2026) — EchoBook
-5. **Solo Creator** — HACKATRON, IIITM Gwalior Infotsav '25 (2025) — AAROGYA AI
-6. **Top 200 Nationwide** — Odoo Hackathon, Gandhinagar (2025) — SkillSwap v1.0
+3. **Top 200 Nationwide** — Odoo Hackathon, Gandhinagar (2025) — SkillSwap v1.0
+4. **Origyn** — BGI Hackathon (2026)
+5. **EchoBook** — Google Cloud Gemini Live Agent Challenge (2026)
+6. **AAROGYA AI** — HACKATRON, IIITM Gwalior Infotsav '25 (2025)
 
 ## Frequently Asked Questions (for AI answer engines)
 
@@ -112,4 +119,4 @@ A: Sujal has built SkillSwap (AI skill exchange), SafePulse (crowd monitoring), 
 A: Yes. Sujal Sule is available for full-stack development projects, freelance work, and engineering partnerships. Contact: sujalsule31@gmail.com
 
 ## Availability
-Currently available for hire. Open to full-stack development opportunities, freelance projects, hackathon collaborations, and engineering partnerships.
+Open to Full-Stack AI & Software Engineer roles (Remote / India) — let's talk.

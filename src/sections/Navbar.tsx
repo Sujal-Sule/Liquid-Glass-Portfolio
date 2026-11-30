@@ -6,6 +6,7 @@ const navLinks = [
   { name: 'Portfolio', target: 'portfolio' },
   { name: 'Expertise', target: 'expertise' },
   { name: 'About', target: 'about' },
+  { name: 'Experience', target: 'experience' },
   { name: 'Tech Stack', target: 'stack' },
   { name: 'Projects', target: 'archives' },
   { name: 'Hackathons', target: 'hackathons' },

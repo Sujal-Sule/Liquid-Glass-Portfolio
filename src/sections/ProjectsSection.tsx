@@ -11,15 +11,58 @@ import origynImg from '../assets/images/Origyn.jpeg';
 import aarogyaImg from '../assets/images/Arrogya_ai.jpeg';
 
 const featuredProjects = [
-  { id: "PROJECT 01", slug: "skillswap", title: "SkillSwap Platform", year: "2025", description: "A collaborative skill exchange platform focused on connecting users through learning, mentorship, and real-world collaboration.", live: "https://skillswap.sujalsule.in", github: "https://github.com/Sujal-Sule", image: proj1Img, tech: ["React.js", "Node.js", "MongoDB", "WebSocket"] },
-  { id: "PROJECT 02", slug: "safepulse", title: "SafePulse", year: "2025", description: "An AI-driven crowd monitoring and emergency response system designed for smart city and public safety management.", live: "https://safepulse.teamcodezilla.in", github: "https://github.com/Sujal-Sule", image: proj2Img, tech: ["React.js", "FastAPI", "TensorFlow", "Mapbox"] },
-  { id: "PROJECT 03", slug: "echobook", title: "EchoBook", year: "2026", description: "A modern social/content-sharing web platform focused on interaction, engagement, and scalable user experiences.", live: "https://echobook.sujalsule.in", github: "https://github.com/Sujal-Sule", image: proj3Img, tech: ["Next.js", "Supabase", "TypeScript", "Vercel"] },
-  { id: "PROJECT 04", slug: "safeflow", title: "SafeFlow", year: "2025", description: "An intelligent traffic and crowd flow management system built to improve urban mobility, safety, and real-time monitoring.", live: "https://safeflow.teamcodezilla.in", github: "https://github.com/Sujal-Sule", image: proj4Img, tech: ["React.js", "FastAPI", "OpenCV", "Leaflet"] },
+  {
+    id: "PROJECT 01",
+    slug: "skillswap",
+    title: "SkillSwap",
+    year: "2026",
+    description: "Real-time peer-to-peer skill exchange platform. Engineered WebSocket-based live workspace sync and Gemini AI matching to pair learners instantly.",
+    highlight: "2nd Runner Up — Glitch the Grid '26",
+    live: "https://skillswap.sujalsule.in",
+    github: "https://github.com/Sujal-Sule/SkillSwap-Minor-Project",
+    image: proj1Img,
+    tech: ["React.js", "TypeScript", "FastAPI", "MongoDB", "WebSockets", "Gemini AI"],
+  },
+  {
+    id: "PROJECT 02",
+    slug: "safepulse",
+    title: "SafePulse",
+    year: "2026",
+    description: "Smart-city crowd monitoring and emergency response platform. Built Mapbox GL live density heatmaps and sub-second Firebase sensor streaming with automated threshold alerting.",
+    highlight: "Finalist — Project Morpheus '26",
+    live: "https://safepulse.teamcodezilla.in",
+    github: "https://github.com/Sujal-Sule/SafePulse",
+    image: proj2Img,
+    tech: ["React.js", "FastAPI", "Mapbox GL", "Firebase", "Supabase"],
+  },
+  {
+    id: "PROJECT 03",
+    slug: "echobook",
+    title: "EchoBook",
+    year: "2026",
+    description: "Multimodal storytelling platform for real-time voice and text interaction. Built multi-turn conversation state management over WebSockets and the Gemini Live API.",
+    highlight: "Google Cloud Gemini Live Agent Challenge '26",
+    live: "https://echobook.sujalsule.in",
+    github: "https://github.com/Sujal-Sule/EchoBook",
+    image: proj3Img,
+    tech: ["Next.js", "TypeScript", "FastAPI", "WebSockets", "Gemini Live API"],
+  },
+  {
+    id: "PROJECT 04",
+    slug: "safeflow",
+    title: "SafeFlow",
+    year: "2025",
+    description: "Urban traffic and crowd flow analytics dashboard. Built Leaflet spatial flow-vector layers and FastAPI time-series congestion prediction for live rerouting.",
+    live: "https://safeflow.teamcodezilla.in",
+    github: "https://github.com/Sujal-Sule/Team_CodeZilla_SafeFlow_INNOTHON2.0",
+    image: proj4Img,
+    tech: ["React.js", "TypeScript", "FastAPI", "Leaflet"],
+  },
 ];
 
 const compactProjects = [
-  { id: "PROJECT 05", slug: "origyn", title: "Origyn", year: "2026", tagline: "Blockchain-Powered Supply Chain Traceability", github: "https://github.com/Sujal-Sule/Origyn", tech: ["React.js", "FastAPI", "Web3", "Mapbox"], image: origynImg },
-  { id: "PROJECT 06", slug: "aarogya-ai", title: "AAROGYA AI", year: "2025", tagline: "AI-Powered Preventive Health Ecosystem", github: "https://github.com/Sujal-Sule/Team_CodeZilla_AAROGYA.AI", tech: ["React.js", "FastAPI", "TensorFlow", "Gemini AI"], image: aarogyaImg },
+  { id: "PROJECT 05", slug: "origyn", title: "Origyn", year: "2026", tagline: "Blockchain supply chain traceability with WebSocket IoT telemetry and React + Expo clients.", github: "https://github.com/Sujal-Sule/Origyn", tech: ["React.js", "FastAPI", "Web3", "Mapbox"], image: origynImg },
+  { id: "PROJECT 06", slug: "aarogya-ai", title: "AAROGYA AI", year: "2025", tagline: "Preventive health platform with TensorFlow pose correction, medical RAG, and fall detection.", github: "https://github.com/Sujal-Sule/Team_CodeZilla_AAROGYA.AI", tech: ["React.js", "FastAPI", "TensorFlow", "Gemini AI"], image: aarogyaImg },
 ];
 
 export default function ProjectsSection() {
@@ -34,14 +77,12 @@ export default function ProjectsSection() {
     return () => window.removeEventListener('resize', check);
   }, []);
 
-  // Track active card via scroll position
   useEffect(() => {
     const el = scrollRef.current;
     if (!el || !isMobile) return;
     const handleScroll = () => {
       const scrollLeft = el.scrollLeft;
       const maxScroll = el.scrollWidth - el.offsetWidth;
-      // If near the end of scroll, it must be the last card
       if (maxScroll > 0 && scrollLeft >= maxScroll - 10) {
         setActiveIndex(featuredProjects.length - 1);
         return;
@@ -72,7 +113,6 @@ export default function ProjectsSection() {
           <h2 className="font-heading italic text-white text-4xl sm:text-5xl md:text-6xl tracking-[-2px] mb-8 sm:mb-16">Featured Projects</h2>
         </div>
 
-        {/* ===================== MOBILE: Horizontal Snap Carousel ===================== */}
         <div className="md:hidden">
           <div
             ref={scrollRef}
@@ -86,7 +126,6 @@ export default function ProjectsSection() {
                 style={{ width: '82%' }}
               >
                 <div className="liquid-glass rounded-2xl border border-white/5 overflow-hidden flex flex-col h-full">
-                  {/* Image */}
                   <Link to={`/projects/${project.slug}`} className="block">
                     <div className="aspect-[16/10] relative overflow-hidden">
                       <img
@@ -97,25 +136,27 @@ export default function ProjectsSection() {
                         className="absolute inset-0 w-full h-full object-cover"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
-                      {/* Floating project number */}
                       <span className="absolute top-3 left-3 text-[9px] text-white/50 uppercase tracking-widest font-mono liquid-glass rounded-full px-2.5 py-1">{project.id}</span>
                       <span className="absolute top-3 right-3 text-[10px] font-body text-white/40 italic">{project.year}</span>
                     </div>
                   </Link>
 
-                  {/* Content */}
                   <Link to={`/projects/${project.slug}`} className="block p-4 flex-1 flex flex-col">
-                    <h4 className="font-heading italic text-xl text-white mb-1.5">{project.title}</h4>
-                    <p className="text-[11px] text-white/50 font-body font-light leading-relaxed mb-3 line-clamp-2">{project.description}</p>
+                    <h3 className="font-heading italic text-xl text-white mb-1.5">{project.title}</h3>
+                    <p className="text-[11px] text-white/60 font-body font-light leading-relaxed mb-2">
+                      {project.description}{' '}
+                      {project.highlight && (
+                        <span className="italic text-white/45">({project.highlight})</span>
+                      )}
+                    </p>
 
-                    {/* Tech pills */}
-                    <div className="flex flex-wrap gap-1.5 mb-3">
+                    <div className="flex flex-wrap gap-1.5 mb-3 mt-auto pt-1">
                       {project.tech.map(t => (
                         <span key={t} className="liquid-glass rounded-full px-2 py-0.5 text-[9px] text-white/70 font-body border border-white/5">{t}</span>
                       ))}
                     </div>
 
-                    <div className="mt-auto flex items-center gap-3 pt-3 border-t border-white/[0.06]">
+                    <div className="flex items-center gap-3 pt-3 border-t border-white/[0.06]">
                       <span className="text-[10px] uppercase tracking-widest text-white/80 flex items-center gap-1 font-medium">
                         Details <ArrowUpRight className="w-3 h-3" />
                       </span>
@@ -140,27 +181,26 @@ export default function ProjectsSection() {
             ))}
           </div>
 
-          {/* Pagination dots + arrows */}
           <div className="flex items-center justify-center gap-4 mt-4 px-6">
-            <button onClick={() => scrollToCard(Math.max(0, activeIndex - 1))} className="w-8 h-8 liquid-glass rounded-full flex items-center justify-center text-white/50 active:scale-90 transition-transform">
+            <button onClick={() => scrollToCard(Math.max(0, activeIndex - 1))} aria-label="Previous project" className="w-8 h-8 liquid-glass rounded-full flex items-center justify-center text-white/50 active:scale-90 transition-transform">
               <ChevronLeft className="w-4 h-4" />
             </button>
             <div className="flex gap-2">
-              {featuredProjects.map((_, i) => (
+              {featuredProjects.map((project, i) => (
                 <button
-                  key={i}
+                  key={project.id}
                   onClick={() => scrollToCard(i)}
+                  aria-label={`View ${project.title}`}
                   className={`rounded-full transition-all duration-300 ${i === activeIndex ? 'w-6 h-1.5 bg-white/80' : 'w-1.5 h-1.5 bg-white/20'}`}
                 />
               ))}
             </div>
-            <button onClick={() => scrollToCard(Math.min(featuredProjects.length - 1, activeIndex + 1))} className="w-8 h-8 liquid-glass rounded-full flex items-center justify-center text-white/50 active:scale-90 transition-transform">
+            <button onClick={() => scrollToCard(Math.min(featuredProjects.length - 1, activeIndex + 1))} aria-label="Next project" className="w-8 h-8 liquid-glass rounded-full flex items-center justify-center text-white/50 active:scale-90 transition-transform">
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* ===================== DESKTOP: 2x2 Grid (unchanged) ===================== */}
         <div className="hidden md:grid grid-cols-2 gap-x-8 gap-y-8 mb-20">
           {featuredProjects.map((project, i) => (
             <motion.article
@@ -172,7 +212,7 @@ export default function ProjectsSection() {
               className="group"
               aria-label={`Project: ${project.title}`}
             >
-              <div className="liquid-glass rounded-2xl border border-white/5 hover:border-white/10 transition-all duration-500 overflow-hidden flex flex-col">
+              <div className="liquid-glass rounded-2xl border border-white/5 hover:border-white/10 transition-all duration-500 overflow-hidden flex flex-col h-full">
                 <Link to={`/projects/${project.slug}`} className="block">
                   <div className="aspect-[16/10] relative overflow-hidden cursor-pointer">
                     {project.image && (
@@ -194,14 +234,19 @@ export default function ProjectsSection() {
                     </div>
                   </div>
                 </Link>
-                <Link to={`/projects/${project.slug}`} className="block p-7 flex-1">
+                <Link to={`/projects/${project.slug}`} className="block p-7 flex-1 flex flex-col">
                   <div className="flex justify-between items-center mb-3">
                     <span className="text-[10px] text-white/40 uppercase tracking-widest font-mono">{project.id}</span>
                     <span className="text-xs font-body text-white/30 italic">{project.year}</span>
                   </div>
-                  <h4 className="font-heading italic text-3xl text-white mb-2 group-hover:text-white/90 transition-colors">{project.title}</h4>
-                  <p className="text-sm text-white/50 font-body font-light leading-relaxed mb-5">{project.description}</p>
-                  <div className="flex flex-wrap gap-2 mb-5">
+                  <h3 className="font-heading italic text-3xl text-white mb-2 group-hover:text-white/90 transition-colors">{project.title}</h3>
+                  <p className="text-sm text-white/60 font-body font-light leading-relaxed mb-5">
+                    {project.description}{' '}
+                    {project.highlight && (
+                      <span className="italic text-white/45">({project.highlight})</span>
+                    )}
+                  </p>
+                  <div className="flex flex-wrap gap-2 mb-5 mt-auto">
                     {project.tech.map(t => (
                       <span key={t} className="liquid-glass rounded-full px-3 py-1 text-[10px] text-white/70 font-body border border-white/5">{t}</span>
                     ))}
@@ -225,10 +270,8 @@ export default function ProjectsSection() {
           ))}
         </div>
 
-        {/* ===================== Divider ===================== */}
         <div className="border-t border-white/5 mb-8 sm:mb-16 mx-6 sm:mx-0" />
 
-        {/* ===================== More Builds — Compact Horizontal Cards ===================== */}
         <div className="px-6 sm:px-0">
           <div className="mb-4 sm:mb-6 flex items-center gap-3">
             <div className="w-8 h-8 sm:w-10 sm:h-10 liquid-glass rounded-xl flex items-center justify-center">
@@ -250,7 +293,6 @@ export default function ProjectsSection() {
               >
                 <Link to={`/projects/${project.slug}`} className="block">
                   <div className="liquid-glass rounded-2xl border border-white/5 hover:bg-white/[0.025] hover:border-white/10 transition-all duration-500 overflow-hidden flex flex-row h-full">
-                    {/* Image — left side, square on mobile */}
                     {project.image && (
                       <div className="relative w-28 sm:w-36 md:w-44 flex-shrink-0 overflow-hidden">
                         <img
@@ -264,14 +306,13 @@ export default function ProjectsSection() {
                       </div>
                     )}
 
-                    {/* Content — right side */}
                     <div className="flex-1 p-4 sm:p-5 flex flex-col justify-center min-h-[120px]">
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-[9px] text-white/30 uppercase tracking-widest font-mono">{project.id}</span>
                         <span className="text-[10px] font-body text-white/25 italic">{project.year}</span>
                       </div>
                       <h4 className="font-heading italic text-lg sm:text-xl text-white mb-0.5 group-hover:text-white/90 transition-colors">{project.title}</h4>
-                      <p className="text-[10px] text-white/40 font-body italic mb-2">{project.tagline}</p>
+                      <p className="text-[10px] sm:text-xs text-white/50 font-body font-light mb-2 leading-relaxed">{project.tagline}</p>
                       <div className="flex flex-wrap gap-1 mb-2">
                         {project.tech.slice(0, 4).map(t => (
                           <span key={t} className="liquid-glass rounded-full px-2 py-0.5 text-[8px] text-white/60 font-body">{t}</span>

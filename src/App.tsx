@@ -6,6 +6,7 @@ import Navbar from './sections/Navbar';
 import HeroSection from './sections/HeroSection';
 import ExpertiseSection from './sections/ExpertiseSection';
 import AboutSection from './sections/AboutSection';
+import ExperienceSection from './sections/ExperienceSection';
 import TechStackSection from './sections/TechStackSection';
 import ProjectsSection from './sections/ProjectsSection';
 import HackathonsSection from './sections/HackathonsSection';
@@ -68,7 +69,10 @@ export default function App() {
         {/* Section 3: About */}
         <AboutSection />
 
-        {/* Section 4: Tech Stack */}
+        {/* Section 4: Experience & Leadership */}
+        <ExperienceSection />
+
+        {/* Section 5: Tech Stack */}
         <TechStackSection />
 
         {/* Section 5: Featured Projects */}

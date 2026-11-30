@@ -54,7 +54,7 @@ export default function ContactSection() {
         <h2 className="font-heading italic text-white text-4xl sm:text-5xl md:text-6xl lg:text-7xl tracking-[-2px] mb-6 sm:mb-12">Start a conversation</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 sm:gap-16 lg:gap-24">
           <div>
-            <p className="text-sm sm:text-lg text-white/60 font-body font-light mb-6 sm:mb-12 leading-relaxed">Currently open for new opportunities. Whether you have a question, a project in mind, or just want to say hi, I'll try my best to get back to you!</p>
+            <p className="text-sm sm:text-lg text-white/60 font-body font-light mb-6 sm:mb-12 leading-relaxed">Open to Full-Stack AI &amp; Software Engineer roles (Remote / India) — let's talk.</p>
             <div className="flex flex-col gap-3 sm:gap-6">
               <a href="mailto:sujalsule31@gmail.com" className="flex items-center gap-3 sm:gap-4 group w-fit">
                 <div className="w-10 h-10 sm:w-12 sm:h-12 liquid-glass rounded-full flex items-center justify-center transition-transform group-hover:scale-110"><ArrowUpRight className="w-4 h-4 sm:w-5 sm:h-5 text-white/70 group-hover:text-white transition-colors" /></div>

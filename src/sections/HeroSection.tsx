@@ -1,7 +1,9 @@
 import { motion } from 'motion/react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Download } from 'lucide-react';
 import FadingVideo from '../components/FadingVideo';
 import BlurText from '../components/BlurText';
+
+const resumeUrl = import.meta.env.VITE_RESUME_URL || '/Sujal_Sule_Resume.pdf';
 
 const fadeInUp = {
   initial: { filter: 'blur(10px)', opacity: 0, y: 20 },
@@ -51,12 +53,21 @@ export default function HeroSection() {
         <motion.div
           {...fadeInUp}
           transition={{ ...fadeInUp.transition, delay: 1.1 }}
-          className="flex flex-col sm:flex-row items-center gap-6 mt-10"
+          className="flex flex-wrap items-center justify-center gap-4 sm:gap-5 mt-10"
         >
           <button onClick={() => { document.getElementById('archives')?.scrollIntoView({ behavior: 'smooth' }) }} className="liquid-glass-strong rounded-full px-7 py-3 text-sm font-medium text-white flex items-center gap-2 hover:scale-105 transition-transform active:scale-95">
             View My Work <ArrowUpRight className="w-5 h-5" />
           </button>
-          <button onClick={() => { document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' }) }} className="flex items-center gap-2 text-sm font-medium hover:text-white/80 transition-opacity">
+          <a
+            href={resumeUrl}
+            download="Sujal_Sule_Resume.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="bg-white text-black rounded-full px-6 py-3 text-sm font-semibold flex items-center gap-2 hover:scale-105 transition-transform active:scale-95"
+          >
+            Download Resume (PDF) <Download className="w-4 h-4" />
+          </a>
+          <button onClick={() => { document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' }) }} className="flex items-center gap-2 text-sm font-medium hover:text-white/80 transition-opacity px-2">
             Let's Connect <div className="w-6 h-6 flex items-center justify-center liquid-glass rounded-full"><ArrowUpRight className="w-3 h-3" /></div>
           </button>
         </motion.div>

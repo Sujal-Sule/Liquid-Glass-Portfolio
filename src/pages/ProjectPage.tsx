@@ -254,7 +254,7 @@ export default function ProjectPage() {
                 <span className="text-[10px] font-mono tracking-widest text-white/40 flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5" /> {project.year}
                 </span>
-                {project.hackathon && (
+                {project.hackathon?.award && (
                   <span className="text-[10px] font-mono tracking-widest bg-white/10 text-white/90 px-3 py-1.5 rounded-full uppercase flex items-center gap-1 border border-white/10">
                     <Trophy className="w-3 h-3" /> {project.hackathon.award}
                   </span>
@@ -577,15 +577,17 @@ export default function ProjectPage() {
                     {project.hackathon.organizer}
                   </p>
                 </div>
-                <div>
-                  <span className="text-[10px] uppercase tracking-widest text-white/30 font-body block mb-2">
-                    Achievement
-                  </span>
-                  <p className="text-sm text-white/90 font-body font-medium flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5" />{" "}
-                    {project.hackathon.award}
-                  </p>
-                </div>
+                {project.hackathon.award && (
+                  <div>
+                    <span className="text-[10px] uppercase tracking-widest text-white/30 font-body block mb-2">
+                      Achievement
+                    </span>
+                    <p className="text-sm text-white/90 font-body font-medium flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5" />{" "}
+                      {project.hackathon.award}
+                    </p>
+                  </div>
+                )}
                 <div>
                   <span className="text-[10px] uppercase tracking-widest text-white/30 font-body block mb-2">
                     Role
