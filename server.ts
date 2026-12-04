@@ -3,6 +3,7 @@ import path from 'path';
 import { createServer as createViteServer } from 'vite';
 import dotenv from 'dotenv';
 import { handleContactSubmission, warmupContactMailer } from './api/_lib/contactMailer';
+import { handlePortfolioAgentRequest } from './api/_lib/portfolioAgent';
 
 dotenv.config();
 
@@ -15,6 +16,16 @@ async function startServer() {
 
   app.post('/api/contact', async (req, res) => {
     const result = await handleContactSubmission(req.body, { pooled: true });
+    return res.status(result.status).json(result.body);
+  });
+
+  app.post('/api/agent', async (req, res) => {
+    const forwarded = req.headers['x-forwarded-for'];
+    const clientIp =
+      typeof forwarded === 'string' && forwarded.length > 0
+        ? forwarded.split(',')[0].trim()
+        : req.ip || 'unknown';
+    const result = await handlePortfolioAgentRequest(req.body, clientIp);
     return res.status(result.status).json(result.body);
   });
 
