@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { Analytics } from '@vercel/analytics/react';
 import App from './App.tsx';
@@ -8,6 +8,7 @@ import ProjectPage from './pages/ProjectPage.tsx';
 import SujalOSPage from './pages/SujalOSPage.tsx';
 import BlogIndexPage from './pages/BlogIndexPage.tsx';
 import BlogPostPage from './pages/BlogPostPage.tsx';
+import LiquidGlassToolPage from './pages/LiquidGlassToolPage.tsx';
 import LiquidCursor from './components/LiquidCursor.tsx';
 import LiquidGlassFilter from './components/LiquidGlassFilter.tsx';
 import { SmoothScrollProvider } from './context/SmoothScrollContext.tsx';
@@ -41,6 +42,8 @@ createRoot(document.getElementById('root')!).render(
                         <Route path="/sujalOS-spatial-command-deck" element={<SujalOSPage />} />
                         <Route path="/blog" element={<BlogIndexPage />} />
                         <Route path="/blog/:slug" element={<BlogPostPage />} />
+                        <Route path="/tools" element={<Navigate to="/tools/liquid-glass-generator" replace />} />
+                        <Route path="/tools/liquid-glass-generator" element={<LiquidGlassToolPage />} />
                       </Routes>
                       <ProjectCaseStudyOverlay />
                       <CommandPalette />

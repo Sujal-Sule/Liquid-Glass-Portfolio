@@ -45,6 +45,12 @@
     <priority>0.85</priority>
   </url>
   <url>
+    <loc>https://sujalsule.in/tools/liquid-glass-generator</loc>
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
     <loc>https://sujalsule.in/projects/skillswap</loc>
     <lastmod>2026-12-05</lastmod>
     <changefreq>monthly</changefreq>

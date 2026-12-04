@@ -160,7 +160,7 @@ export default function BlogPostPage() {
             </div>
 
             <div className="space-y-11">
-              {post.sections.map((section) => (
+              {post.sections.map((section, idx) => (
                 <section key={section.id} id={section.id} className="scroll-mt-28">
                   <h2 className="font-serif italic text-2xl sm:text-3xl text-white mb-4 leading-snug">
                     {section.heading}
@@ -186,6 +186,28 @@ export default function BlogPostPage() {
                       filename={section.code.filename}
                       snippet={section.code.snippet}
                     />
+                  )}
+
+                  {idx === 0 && post.interactiveCta && (
+                    <Link to={post.interactiveCta.href} className="block my-7 group">
+                      <LiquidGlass
+                        variant="strong"
+                        shape="rounded"
+                        className="rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-[#14B8A6]/35 hover:border-[#14B8A6]/60 transition-colors"
+                      >
+                        <div>
+                          <span className="block text-[10px] font-mono uppercase tracking-[0.18em] text-[#99F6E4] mb-1">
+                            {post.interactiveCta.eyebrow}
+                          </span>
+                          <p className="text-sm sm:text-base font-medium text-white">
+                            {post.interactiveCta.title}
+                          </p>
+                        </div>
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-white text-black px-4 py-2 text-xs font-semibold shrink-0 group-hover:scale-[1.03] transition-transform">
+                          {post.interactiveCta.label}
+                        </span>
+                      </LiquidGlass>
+                    </Link>
                   )}
                 </section>
               ))}

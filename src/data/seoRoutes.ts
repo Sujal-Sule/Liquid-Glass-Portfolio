@@ -393,6 +393,7 @@ const sujalOsRoute: SeoRouteEntry = {
     links: [
       { label: '← Return to Editorial Portfolio', href: '/' },
       { label: 'Engineering Notes (/blog)', href: '/blog' },
+      { label: 'Liquid Glass CSS & SVG Generator', href: '/tools/liquid-glass-generator' },
       ...projects.map((p) => ({
         label: `${p.title} Case Study`,
         href: `/projects/${p.slug}`,
@@ -401,10 +402,123 @@ const sujalOsRoute: SeoRouteEntry = {
   },
 };
 
+const liquidGlassToolRoute: SeoRouteEntry = {
+  path: '/tools/liquid-glass-generator',
+  title: 'Liquid Glass CSS & SVG Generator — Free Interactive Optical Tool | Sujal Sule',
+  description:
+    'Interactive liquid glass CSS & SVG feDisplacementMap generator. Tweak refraction, chromatic dispersion, blur, specular rim & export production CSS, Tailwind v4, or React code.',
+  keywords: [
+    'liquid glass css generator',
+    'apple liquid glass css',
+    'svg fedisplacementmap generator',
+    'glassmorphism css generator',
+    'backdrop-filter refraction css',
+    'tailwind v4 liquid glass',
+    'react liquid glass component',
+    'Sujal Sule',
+  ],
+  canonical: `${BASE_URL}/tools/liquid-glass-generator`,
+  ogType: 'website',
+  ogImage: DEFAULT_OG_IMAGE,
+  changefreq: 'weekly',
+  priority: '0.95',
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebApplication',
+        name: 'Liquid Glass CSS & SVG Generator',
+        url: `${BASE_URL}/tools/liquid-glass-generator`,
+        description:
+          'Interactive liquid glass CSS & SVG feDisplacementMap generator. Tweak refraction, chromatic dispersion, blur, specular rim & export production CSS, Tailwind v4, or React code.',
+        applicationCategory: 'DeveloperApplication',
+        operatingSystem: 'Any',
+        isAccessibleForFree: true,
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'USD',
+        },
+        author: {
+          '@type': 'Person',
+          name: 'Sujal Sule',
+          url: BASE_URL,
+        },
+        featureList: [
+          'Live draggable Card, Pill, and Circular Lens optical preview',
+          'Real-time canvas-synthesized SVG feDisplacementMap convex meniscus lens',
+          '7 precision refraction, chromatic dispersion, blur, frost, and specular controls',
+          'Instant Vanilla CSS + SVG, Tailwind CSS v4, and React TSX export',
+          'URL query parameter state sharing and browser compatibility matrix',
+        ],
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Home',
+            item: `${BASE_URL}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'Tools',
+            item: `${BASE_URL}/tools/liquid-glass-generator`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 3,
+            name: 'Liquid Glass Generator',
+            item: `${BASE_URL}/tools/liquid-glass-generator`,
+          },
+        ],
+      },
+    ],
+  },
+  fallback: {
+    eyebrow: 'Interactive Developer Tool · Sujal Sule',
+    heading: 'Liquid Glass Studio — CSS & SVG feDisplacementMap Generator',
+    tagline:
+      'Generate production-ready optical glass surfaces with genuine edge refraction, specular rims, and instant Vanilla CSS, Tailwind v4, or React TSX export.',
+    summary:
+      'Standard CSS glassmorphism relies on uniform backdrop-filter blur. This free interactive optical tool synthesizes a convex SDF meniscus displacement map in real time, letting you drag a live Card, Pill, or Circular Lens across high-contrast studio backgrounds and copy ready-to-ship CSS, SVG filters, Tailwind v4 utilities, or React TSX components.',
+    detailsTitle: 'How Optical SVG Edge Refraction Works',
+    detailsBody:
+      'An offscreen canvas computes a normalized red/green displacement vector field matching the border radius and bezel width of your surface. Chromium browsers apply that vector field through SVG feDisplacementMap inside backdrop-filter, bending underlying pixels smoothly around the rim while Safari and Firefox fall back cleanly to frosted glass and directional specular highlights.',
+    techStack: [
+      'SVG feDisplacementMap',
+      'CSS backdrop-filter',
+      'Canvas 2D SDF',
+      'Tailwind CSS v4',
+      'React TSX',
+      'TypeScript',
+    ],
+    highlights: [
+      'Physical draggable optical preview over 4 high-contrast backgrounds',
+      '4 curated presets: Obsidian Studio, Apple Vision, Frosted Pill, Crystal Lens',
+      'Optical SVG + CSS vs CSS Fallback comparison mode',
+      'Zero-dependency Vanilla CSS + SVG, Tailwind CSS v4, and React TSX code export',
+      'Shareable permalink state via URL query parameters',
+    ],
+    links: [
+      { label: '← Return to Editorial Portfolio', href: '/' },
+      {
+        label: 'Read Deep Dive: Optical Liquid Glass in React',
+        href: '/blog/optical-liquid-glass-svg-fedisplacementmap-react',
+      },
+      { label: 'All Engineering Notes (/blog)', href: '/blog' },
+      { label: 'SujalOS Spatial Command Deck', href: '/sujalOS-spatial-command-deck' },
+    ],
+  },
+};
+
 export const seoRoutes: SeoRouteEntry[] = [
   homeRoute,
   blogIndexRoute,
   ...blogPostRoutes,
+  liquidGlassToolRoute,
   ...projectRoutes,
   sujalOsRoute,
 ];

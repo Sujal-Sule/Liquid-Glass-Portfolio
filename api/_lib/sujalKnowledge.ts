@@ -151,6 +151,9 @@ PUBLISHED TECHNICAL ARTICLES (https://sujalsule.in/blog):
 - Three.js WebGPU & TSL Shaders in Production with Automatic WebGL 2 Fallback (https://sujalsule.in/blog/threejs-webgpu-tsl-shaders-webgl2-fallback) — Covers WebGPURenderer init, TSL node shaders, adaptive FPS tiering, and curved SDF borders.
 - Building a Real-Time Voice AI App with Gemini Live API, FastAPI & WebSockets (https://sujalsule.in/blog/gemini-live-api-fastapi-websockets-voice-agent) — Covers EchoBook's full-duplex async WebSockets, interruption queues, and latency budgeting.
 - Static HTML Pre-Rendering for React 19 & Vite SEO Without Next.js or Puppeteer (https://sujalsule.in/blog/prerender-react-vite-seo-without-nextjs) — Covers esbuild post-build HTML injection, JSON-LD, Vercel cleanUrls, and automated sitemap/RSS generation.
+
+INTERACTIVE DEVELOPER TOOLS:
+- Liquid Glass CSS & SVG Generator (https://sujalsule.in/tools/liquid-glass-generator) — Free interactive optical Liquid Glass studio with a draggable Card, Pill, and Circular Lens preview, live canvas-synthesized SVG feDisplacementMap meniscus refraction, optical vs CSS fallback toggle, shareable URL presets, and one-click code export for Vanilla CSS + SVG, Tailwind CSS v4, and React TSX.
 `.trim();
 
 interface GitHubCache {

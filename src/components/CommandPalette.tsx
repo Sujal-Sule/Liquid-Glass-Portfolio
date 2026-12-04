@@ -60,6 +60,7 @@ type CommandCategory =
   | 'Navigate Sections'
   | 'Projects & Case Studies'
   | 'Writing'
+  | 'Tools'
   | 'Studio Controls';
 
 interface CommandItem {
@@ -80,6 +81,7 @@ const CATEGORY_ORDER: CommandCategory[] = [
   'Navigate Sections',
   'Projects & Case Studies',
   'Writing',
+  'Tools',
   'Studio Controls',
 ];
 
@@ -654,6 +656,23 @@ export default function CommandPalette() {
       })),
     ];
 
+    const toolItems: CommandItem[] = [
+      {
+        id: 'tool-liquid-glass-generator',
+        category: 'Tools',
+        label: 'Liquid Glass Generator',
+        subtitle: 'Interactive optical CSS & SVG feDisplacementMap studio',
+        badge: 'TOOL',
+        keywords: ['glass', 'css', 'generator', 'svg', 'tool', 'liquid'],
+        icon: <SlidersHorizontal className="w-4 h-4 text-[#99F6E4]" />,
+        run: () => {
+          playGlassClick();
+          closePalette({ restoreFocus: false });
+          navigate('/tools/liquid-glass-generator');
+        },
+      },
+    ];
+
     const isSpatialDeck = pathname === '/sujalOS-spatial-command-deck';
 
     const studioControls: CommandItem[] = [
@@ -739,7 +758,7 @@ export default function CommandPalette() {
       },
     ];
 
-    return [...fastTrack, ...sections, ...projectItems, ...writingItems, ...studioControls];
+    return [...fastTrack, ...sections, ...projectItems, ...writingItems, ...toolItems, ...studioControls];
   }, [
     closePalette,
     copiedEmail,

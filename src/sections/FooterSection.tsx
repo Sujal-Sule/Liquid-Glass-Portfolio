@@ -171,6 +171,13 @@ export default function FooterSection() {
               >
                 Writing
               </Link>
+              <Link
+                to="/tools/liquid-glass-generator"
+                onClick={() => playGlassClick()}
+                className="text-xs font-body text-white/70 hover:text-white transition-colors"
+              >
+                Tools
+              </Link>
             </nav>
 
             <span aria-hidden="true" className="hidden sm:inline-block h-3 w-px bg-white/15" />

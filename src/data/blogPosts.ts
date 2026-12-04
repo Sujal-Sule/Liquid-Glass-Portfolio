@@ -26,6 +26,7 @@ export interface BlogPost {
   category: BlogCategory;
   tags: string[];
   relatedProjectSlug?: string;
+  interactiveCta?: { eyebrow: string; title: string; label: string; href: string };
   internalLinks: Array<{ label: string; href: string }>;
   sections: BlogSection[];
 }
@@ -45,7 +46,14 @@ export const blogPosts: BlogPost[] = [
     category: 'Graphics & Shaders',
     tags: ['React', 'SVG Filters', 'feDisplacementMap', 'Glassmorphism', 'CSS Blend Modes'],
     relatedProjectSlug: 'echobook',
+    interactiveCta: {
+      eyebrow: 'INTERACTIVE PLAYGROUND',
+      title: 'Tune Bevel Width, Refraction Scale & Specular Rims Live',
+      label: 'Try it live in the Liquid Glass CSS & SVG Generator →',
+      href: '/tools/liquid-glass-generator',
+    },
     internalLinks: [
+      { label: 'Liquid Glass CSS & SVG Generator', href: '/tools/liquid-glass-generator' },
       { label: 'Explore Editorial Portfolio', href: '/' },
       { label: 'Launch SujalOS Spatial Deck', href: '/sujalOS-spatial-command-deck' },
     ],
