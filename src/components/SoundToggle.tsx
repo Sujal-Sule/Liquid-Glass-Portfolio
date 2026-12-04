@@ -16,8 +16,6 @@ export default function SoundToggle() {
   const {
     isAmbientPlaying,
     toggleAmbient,
-    ambientVolume,
-    setAmbientVolume,
     isSfxEnabled,
     toggleSfx,
   } = useSound();
@@ -118,8 +116,6 @@ export default function SoundToggle() {
     }, 180);
   };
 
-  const volumePct = Math.round(ambientVolume * 100);
-
   return (
     <div
       ref={rootRef}
@@ -200,44 +196,30 @@ export default function SoundToggle() {
             variant="strong"
             shape="rounded"
             interactive={false}
-            className="rounded-[18px] p-3.5 shadow-[0_20px_50px_rgba(0,0,0,0.72)] space-y-3"
+            style={{ background: 'rgba(8, 10, 15, 0.84)' }}
+            className="rounded-[18px] p-3.5 shadow-[0_20px_50px_rgba(0,0,0,0.75)] space-y-3"
           >
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-body font-medium text-white/95">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-body font-medium text-white/95">
                   Ambient Score
-                </span>
-                <button
-                  type="button"
-                  data-sound-toggle=""
-                  onClick={() => void toggleAmbient()}
-                  className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] tracking-[0.14em] uppercase border transition-colors cursor-pointer ${
-                    isAmbientPlaying
-                      ? 'border-[#14B8A6]/50 bg-[#14B8A6]/18 text-[#99F6E4]'
-                      : 'border-white/[0.12] bg-white/[0.04] text-white/55 hover:text-white'
-                  }`}
-                >
-                  {isAmbientPlaying ? 'ON' : 'OFF'}
-                </button>
+                </div>
+                <div className="text-[10px] font-body text-white/45">
+                  Background Soundtrack
+                </div>
               </div>
-
-              <div className="flex items-center gap-2.5">
-                <input
-                  type="range"
-                  aria-label="Ambient background volume"
-                  min={0}
-                  max={100}
-                  value={volumePct}
-                  onChange={(e) => setAmbientVolume(Number(e.target.value) / 100)}
-                  style={{
-                    background: `linear-gradient(90deg, #14B8A6 ${volumePct}%, rgba(255,255,255,0.14) ${volumePct}%)`,
-                  }}
-                  className="flex-1 h-[3px] rounded-full appearance-none cursor-pointer accent-[#99F6E4]"
-                />
-                <span className="w-8 text-right font-mono text-[10px] tabular-nums text-white/60">
-                  {volumePct}%
-                </span>
-              </div>
+              <button
+                type="button"
+                data-sound-toggle=""
+                onClick={() => void toggleAmbient()}
+                className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] tracking-[0.14em] uppercase border transition-colors cursor-pointer shrink-0 ${
+                  isAmbientPlaying
+                    ? 'border-[#14B8A6]/50 bg-[#14B8A6]/18 text-[#99F6E4]'
+                    : 'border-white/[0.12] bg-white/[0.04] text-white/55 hover:text-white'
+                }`}
+              >
+                {isAmbientPlaying ? 'ON' : 'OFF'}
+              </button>
             </div>
 
             <div className="pt-2.5 border-t border-white/[0.08] flex items-center justify-between gap-2">

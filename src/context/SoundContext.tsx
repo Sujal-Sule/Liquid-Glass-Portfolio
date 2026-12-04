@@ -11,7 +11,7 @@ import {
 import { soundEngine } from '../lib/soundEngine';
 
 const SFX_STORAGE_KEY = 'sujal:audio:sfx';
-const VOLUME_STORAGE_KEY = 'sujal:audio:ambient-volume';
+const FIXED_AMBIENT_VOLUME = 0.05;
 
 interface SoundContextValue {
   isAmbientPlaying: boolean;
@@ -44,7 +44,7 @@ function isElementDisabled(el: HTMLElement): boolean {
 const SoundContext = createContext<SoundContextValue>({
   isAmbientPlaying: false,
   toggleAmbient: async () => {},
-  ambientVolume: 0.22,
+  ambientVolume: FIXED_AMBIENT_VOLUME,
   setAmbientVolume: () => {},
   isSfxEnabled: true,
   toggleSfx: () => {},
@@ -67,34 +67,22 @@ export function useSound() {
 export function SoundProvider({ children }: { children: ReactNode }) {
   const [isAmbientPlaying, setIsAmbientPlaying] = useState(false);
   const [isSfxEnabled, setIsSfxEnabled] = useState(true);
-  const [ambientVolume, setAmbientVolumeState] = useState(0.22);
+  const [ambientVolume] = useState(FIXED_AMBIENT_VOLUME);
 
   const ambientPlayingRef = useRef(false);
   const sfxEnabledRef = useRef(true);
   const lastHoveredRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
+    soundEngine.setAmbientVolume(FIXED_AMBIENT_VOLUME);
     try {
       const savedSfx = window.localStorage.getItem(SFX_STORAGE_KEY);
       const initialSfx = savedSfx !== 'false';
       setIsSfxEnabled(initialSfx);
       sfxEnabledRef.current = initialSfx;
       soundEngine.setSfxEnabled(initialSfx);
-
-      const savedVolRaw = window.localStorage.getItem(VOLUME_STORAGE_KEY);
-      if (savedVolRaw !== null) {
-        const parsed = Number.parseFloat(savedVolRaw);
-        if (Number.isFinite(parsed)) {
-          const clamped = Math.max(0, Math.min(1, parsed));
-          setAmbientVolumeState(clamped);
-          soundEngine.setAmbientVolume(clamped);
-        }
-      } else {
-        soundEngine.setAmbientVolume(0.22);
-      }
     } catch {
       soundEngine.setSfxEnabled(true);
-      soundEngine.setAmbientVolume(0.22);
     }
   }, []);
 
@@ -135,15 +123,8 @@ export function SoundProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const setAmbientVolume = useCallback((volume: number) => {
-    const clamped = Math.max(0, Math.min(1, volume));
-    setAmbientVolumeState(clamped);
-    soundEngine.setAmbientVolume(clamped);
-    try {
-      window.localStorage.setItem(VOLUME_STORAGE_KEY, String(clamped));
-    } catch {
-      // noop
-    }
+  const setAmbientVolume = useCallback((_volume: number) => {
+    soundEngine.setAmbientVolume(FIXED_AMBIENT_VOLUME);
   }, []);
 
   const toggleSfx = useCallback(() => {

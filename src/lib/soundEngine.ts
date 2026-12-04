@@ -15,7 +15,7 @@ class StudioSoundEngine {
 
   private sfxEnabled = true;
   private ambientPlaying = false;
-  private ambientVolume = 0.22;
+  private ambientVolume = 0.05;
   private isTabHidden = false;
 
   private ambientAudioEl: HTMLAudioElement | null = null;
