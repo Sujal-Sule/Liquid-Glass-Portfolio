@@ -5,19 +5,47 @@ import { HelmetProvider } from 'react-helmet-async';
 import { Analytics } from '@vercel/analytics/react';
 import App from './App.tsx';
 import ProjectPage from './pages/ProjectPage.tsx';
-import CustomCursor from './components/CustomCursor.tsx';
+import SujalOSPage from './pages/SujalOSPage.tsx';
+import LiquidCursor from './components/LiquidCursor.tsx';
+import LiquidGlassFilter from './components/LiquidGlassFilter.tsx';
+import { SmoothScrollProvider } from './context/SmoothScrollContext.tsx';
+import { SoundProvider } from './context/SoundContext.tsx';
+import { PreloaderProvider } from './context/PreloaderContext.tsx';
+import { PerformanceProvider } from './context/PerformanceContext.tsx';
+import { CaseStudyProvider } from './context/CaseStudyContext.tsx';
+import { CommandPaletteProvider } from './context/CommandPaletteContext.tsx';
+import { RouteTransitionProvider } from './context/RouteTransitionContext.tsx';
+import ProjectCaseStudyOverlay from './components/ProjectCaseStudyOverlay.tsx';
+import CommandPalette from './components/CommandPalette.tsx';
 import './index.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <HelmetProvider>
       <BrowserRouter>
-        {/* Global custom cursor rendered on ALL pages */}
-        <CustomCursor />
-        <Routes>
-          <Route path="/" element={<App />} />
-          <Route path="/projects/:slug" element={<ProjectPage />} />
-        </Routes>
+        <SmoothScrollProvider>
+          <SoundProvider>
+            <PreloaderProvider>
+              <PerformanceProvider>
+                <CaseStudyProvider>
+                  <CommandPaletteProvider>
+                    <RouteTransitionProvider>
+                      <LiquidGlassFilter />
+                      <LiquidCursor />
+                      <Routes>
+                        <Route path="/" element={<App />} />
+                        <Route path="/projects/:slug" element={<ProjectPage />} />
+                        <Route path="/sujalOS-spatial-command-deck" element={<SujalOSPage />} />
+                      </Routes>
+                      <ProjectCaseStudyOverlay />
+                      <CommandPalette />
+                    </RouteTransitionProvider>
+                  </CommandPaletteProvider>
+                </CaseStudyProvider>
+              </PerformanceProvider>
+            </PreloaderProvider>
+          </SoundProvider>
+        </SmoothScrollProvider>
       </BrowserRouter>
     </HelmetProvider>
     <Analytics />

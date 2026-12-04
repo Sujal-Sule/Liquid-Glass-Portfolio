@@ -17,6 +17,8 @@ import {
 
 } from "lucide-react";
 import { getProjectBySlug, projects } from "../data/projects";
+import LiquidGlass from "../components/LiquidGlass";
+import { useSmoothScroll } from "../context/SmoothScrollContext";
 import proj1Img from '../assets/images/regenerated_image_1779527125445.png';
 import proj2Img from '../assets/images/regenerated_image_1779527128713.png';
 import proj3Img from '../assets/images/regenerated_image_1779526938706.png';
@@ -61,12 +63,12 @@ const getTechColor = (name: string) => {
 export default function ProjectPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const { scrollToSection } = useSmoothScroll();
   const project = slug ? getProjectBySlug(slug) : undefined;
 
-  // Scroll to top on mount
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [slug]);
+    scrollToSection(0, { immediate: true });
+  }, [slug, scrollToSection]);
 
   if (!project) {
     return (
@@ -96,7 +98,7 @@ export default function ProjectPage() {
   const fadeInUp = {
     initial: { opacity: 0, y: 20, filter: "blur(8px)" },
     animate: { opacity: 1, y: 0, filter: "blur(0px)" },
-    transition: { duration: 0.6, ease: "easeOut" },
+    transition: { duration: 0.6, ease: "easeOut" as const },
   };
 
   // JSON-LD for this specific project
@@ -188,23 +190,35 @@ export default function ProjectPage() {
         </script>
       </Helmet>
 
-      {/* Fixed top nav */}
+      {/* Fixed top scrim & nav */}
+      <div
+        aria-hidden="true"
+        className="fixed top-0 left-0 right-0 z-40 pointer-events-none"
+        style={{
+          height: '120px',
+          background: 'linear-gradient(180deg, #050507 0%, rgba(5, 5, 7, 0.85) 45%, transparent 100%)',
+        }}
+      />
       <nav className="fixed top-4 left-0 right-0 z-50 px-6 sm:px-8 lg:px-16 flex items-center justify-between pointer-events-none">
         <Link
           to="/"
-          className="w-12 h-12 liquid-glass flex items-center justify-center pointer-events-auto cursor-pointer group"
+          className="pointer-events-auto cursor-pointer group"
           aria-label="Back to portfolio homepage"
         >
-          <span className="font-heading italic text-2xl lowercase transform -translate-y-0.5 group-hover:scale-110 transition-transform">
-            ss
-          </span>
+          <LiquidGlass shape="circle" className="w-12 h-12 rounded-full flex items-center justify-center">
+            <span className="font-heading italic text-2xl lowercase transform -translate-y-0.5 group-hover:scale-110 transition-transform">
+              ss
+            </span>
+          </LiquidGlass>
         </Link>
 
         <Link
           to="/"
-          className="liquid-glass rounded-full px-5 py-2.5 text-sm font-medium text-white/90 flex items-center gap-2 pointer-events-auto hover:bg-white/[0.04] transition-colors"
+          className="pointer-events-auto"
         >
-          <ArrowLeft className="w-4 h-4" /> Portfolio
+          <LiquidGlass shape="pill" className="rounded-full px-5 py-2.5 text-sm font-medium text-white/90 flex items-center gap-2 hover:bg-white/[0.04] transition-colors">
+            <ArrowLeft className="w-4 h-4" /> Portfolio
+          </LiquidGlass>
         </Link>
       </nav>
 
@@ -297,15 +311,18 @@ export default function ProjectPage() {
                   </a>
                 )}
                 {project.github && (
-                  <a
+                  <LiquidGlass
+                    as="a"
+                    variant="strong"
+                    shape="pill"
                     href={project.github}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="liquid-glass-strong rounded-full px-6 py-3 text-sm font-medium text-white flex items-center gap-2 hover:bg-white/10 transition-colors"
+                    className="rounded-full px-6 py-3 text-sm font-medium text-white flex items-center gap-2 hover:bg-white/10 transition-colors"
                   >
                     <Github className="w-4 h-4" /> Source Code
                     <ArrowUpRight className="w-4 h-4" />
-                  </a>
+                  </LiquidGlass>
                 )}
               </motion.div>
             </div>
@@ -318,9 +335,7 @@ export default function ProjectPage() {
               className="hidden lg:block"
             >
               {projectImages[project.slug] ? (
-                /* Screenshot image card */
-                <div className="liquid-glass rounded-2xl overflow-hidden border border-white/8 shadow-2xl relative group">
-                  {/* Browser chrome bar */}
+                <LiquidGlass refraction="none" shape="rounded" interactive={false} className="rounded-2xl overflow-hidden shadow-2xl relative group">
                   <div className="flex items-center gap-1.5 px-4 py-3 border-b border-white/[0.06] bg-white/[0.02]">
                     <span className="w-2.5 h-2.5 rounded-full bg-white/10" />
                     <span className="w-2.5 h-2.5 rounded-full bg-white/10" />
@@ -332,12 +347,10 @@ export default function ProjectPage() {
                     alt={`${project.title} screenshot`}
                     className="w-full aspect-[16/10] object-cover group-hover:scale-[1.02] transition-transform duration-700"
                   />
-                  {/* Reflection shine */}
                   <div className="absolute inset-0 bg-gradient-to-br from-white/[0.04] via-transparent to-transparent pointer-events-none" />
-                </div>
+                </LiquidGlass>
               ) : (
-                /* Tech keyword cloud card for projects without a screenshot */
-                <div className="liquid-glass rounded-2xl border border-white/8 p-8 relative overflow-hidden" style={{ minHeight: '320px' }}>
+                <LiquidGlass refraction="none" shape="rounded" interactive={false} className="rounded-2xl p-8 relative overflow-hidden" style={{ minHeight: '320px' }}>
                   <div className="absolute inset-0 bg-gradient-to-br from-white/[0.03] to-transparent" />
                   <span className="text-[10px] font-mono text-white/30 uppercase tracking-widest block mb-6">// Tech Stack</span>
                   <div className="flex flex-wrap gap-3">
@@ -347,17 +360,16 @@ export default function ProjectPage() {
                         initial={{ opacity: 0, scale: 0.8 }}
                         animate={{ opacity: 1, scale: 1 }}
                         transition={{ delay: 0.4 + i * 0.07, duration: 0.4, ease: 'easeOut' }}
-                        className="liquid-glass rounded-full px-4 py-2 text-xs font-body text-white/70 border border-white/[0.08]"
+                        className="liquid-glass rounded-full px-4 py-2 text-xs font-body text-white/70"
                       >
                         {tech.name}
                       </motion.span>
                     ))}
                   </div>
-                  {/* Tagline watermark */}
                   <p className="absolute bottom-6 left-8 right-8 text-[11px] font-body text-white/15 italic leading-relaxed">
                     {project.tagline}
                   </p>
-                </div>
+                </LiquidGlass>
               )}
             </motion.div>
 
@@ -447,16 +459,17 @@ export default function ProjectPage() {
                 whileInView={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
                 transition={{ duration: 0.6, delay: i * 0.06, ease: [0.16, 1, 0.3, 1] }}
                 viewport={{ once: true, margin: '-40px' }}
-                className="liquid-glass rounded-2xl p-5 border border-white/5 hover:bg-white/[0.02] transition-colors group"
               >
-                <div className="flex gap-3 items-start">
-                  <span className="flex-shrink-0 w-6 h-6 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center text-[10px] font-mono text-white/50 mt-0.5">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <p className="text-sm text-white/70 font-body font-light leading-relaxed">
-                    {feature}
-                  </p>
-                </div>
+                <LiquidGlass refraction="none" shape="rounded" className="rounded-2xl p-5 hover:bg-white/[0.02] transition-colors group h-full">
+                  <div className="flex gap-3 items-start">
+                    <span className="flex-shrink-0 w-6 h-6 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center text-[10px] font-mono text-white/50 mt-0.5">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <p className="text-sm text-white/70 font-body font-light leading-relaxed">
+                      {feature}
+                    </p>
+                  </div>
+                </LiquidGlass>
               </motion.div>
             ))}
           </div>
@@ -549,8 +562,8 @@ export default function ProjectPage() {
               whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
               transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
               viewport={{ once: true, margin: '-60px' }}
-              className="liquid-glass rounded-3xl p-8 sm:p-10 border border-white/5"
             >
+              <LiquidGlass refraction="none" shape="rounded" interactive={false} className="rounded-3xl p-8 sm:p-10">
               <div className="flex items-center gap-3 mb-8">
                 <div className="w-10 h-10 liquid-glass rounded-xl flex items-center justify-center">
                   <Trophy className="w-5 h-5 text-white/70" />
@@ -597,6 +610,7 @@ export default function ProjectPage() {
                   </p>
                 </div>
               </div>
+            </LiquidGlass>
             </motion.div>
           </div>
         </section>
@@ -620,37 +634,35 @@ export default function ProjectPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {prevProject && (
               <motion.div initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} viewport={{ once: true }}>
-              <Link
-                to={`/projects/${prevProject.slug}`}
-                className="liquid-glass rounded-2xl p-6 border border-white/5 hover:bg-white/[0.03] transition-colors group flex flex-col h-full"
-              >
-                <span className="text-[10px] text-white/30 uppercase tracking-widest font-body mb-2">
-                  ← Previous
-                </span>
-                <span className="font-heading italic text-xl text-white group-hover:text-white/90 transition-colors">
-                  {prevProject.title}
-                </span>
-                <span className="text-xs text-white/40 font-body mt-1">
-                  {prevProject.tagline}
-                </span>
+              <Link to={`/projects/${prevProject.slug}`} className="block h-full">
+                <LiquidGlass refraction="none" shape="rounded" className="rounded-2xl p-6 hover:bg-white/[0.03] transition-colors group flex flex-col h-full">
+                  <span className="text-[10px] text-white/30 uppercase tracking-widest font-body mb-2">
+                    ← Previous
+                  </span>
+                  <span className="font-heading italic text-xl text-white group-hover:text-white/90 transition-colors">
+                    {prevProject.title}
+                  </span>
+                  <span className="text-xs text-white/40 font-body mt-1">
+                    {prevProject.tagline}
+                  </span>
+                </LiquidGlass>
               </Link>
               </motion.div>
             )}
             {nextProject && (
               <motion.div initial={{ opacity: 0, x: 30 }} whileInView={{ opacity: 1, x: 0 }} transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }} viewport={{ once: true }} className={!prevProject ? "sm:col-start-2" : ""}>
-              <Link
-                to={`/projects/${nextProject.slug}`}
-                className={`liquid-glass rounded-2xl p-6 border border-white/5 hover:bg-white/[0.03] transition-colors group flex flex-col text-right h-full`}
-              >
-                <span className="text-[10px] text-white/30 uppercase tracking-widest font-body mb-2">
-                  Next →
-                </span>
-                <span className="font-heading italic text-xl text-white group-hover:text-white/90 transition-colors">
-                  {nextProject.title}
-                </span>
-                <span className="text-xs text-white/40 font-body mt-1">
-                  {nextProject.tagline}
-                </span>
+              <Link to={`/projects/${nextProject.slug}`} className="block h-full">
+                <LiquidGlass refraction="none" shape="rounded" className="rounded-2xl p-6 hover:bg-white/[0.03] transition-colors group flex flex-col text-right h-full">
+                  <span className="text-[10px] text-white/30 uppercase tracking-widest font-body mb-2">
+                    Next →
+                  </span>
+                  <span className="font-heading italic text-xl text-white group-hover:text-white/90 transition-colors">
+                    {nextProject.title}
+                  </span>
+                  <span className="text-xs text-white/40 font-body mt-1">
+                    {nextProject.tagline}
+                  </span>
+                </LiquidGlass>
               </Link>
               </motion.div>
             )}
@@ -664,14 +676,13 @@ export default function ProjectPage() {
                 e.preventDefault();
                 navigate("/");
                 setTimeout(() => {
-                  document
-                    .getElementById("archives")
-                    ?.scrollIntoView({ behavior: "smooth" });
+                  scrollToSection("archives");
                 }, 100);
               }}
-              className="liquid-glass rounded-full px-6 py-3 text-sm font-medium text-white/80 flex items-center gap-2 hover:bg-white/[0.04] transition-colors hover:text-white"
             >
-              <ArrowLeft className="w-4 h-4" /> View All Projects
+              <LiquidGlass shape="pill" className="rounded-full px-6 py-3 text-sm font-medium text-white/80 flex items-center gap-2 hover:bg-white/[0.04] transition-colors hover:text-white">
+                <ArrowLeft className="w-4 h-4" /> View All Projects
+              </LiquidGlass>
             </Link>
           </div>
         </div>

@@ -1,7 +1,10 @@
-import { useState, useEffect, useCallback } from 'react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
-import Preloader from './components/Preloader';
+import LiquidPreloader from './components/LiquidPreloader';
 import ScrollProgress from './components/ScrollProgress';
+import SoundToggle from './components/SoundToggle';
+import CommandTrigger from './components/CommandTrigger';
+import AmbientObsidianBackdrop from './components/AmbientObsidianBackdrop';
+import { usePreloader } from './context/PreloaderContext';
 import Navbar from './sections/Navbar';
 import HeroSection from './sections/HeroSection';
 import ExpertiseSection from './sections/ExpertiseSection';
@@ -14,59 +17,35 @@ import ContactSection from './sections/ContactSection';
 import FooterSection from './sections/FooterSection';
 
 export default function App() {
-  const [loading, setLoading] = useState(true);
-  const [visible, setVisible] = useState(false);
-
-  const handlePreloaderComplete = useCallback(() => {
-    setLoading(false);
-    // Slight rAF delay so the DOM has fully settled before fading in
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => setVisible(true));
-    });
-  }, []);
-
-  // Lock body scroll during preloader
-  useEffect(() => {
-    if (loading) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => { document.body.style.overflow = ''; };
-  }, [loading]);
+  const { isPreloaderDone, isCurtainMounted } = usePreloader();
 
   return (
-    <main className="bg-black text-white selection:bg-white/20" role="main">
+    <main className="relative min-h-screen bg-[#050507] text-white selection:bg-white/20" role="main">
+      <AmbientObsidianBackdrop />
+
       {/* SEO: Screen-reader-only h1 for proper heading hierarchy */}
       <h1 className="sr-only">Sujal Sule — MERN Stack Developer, Full-Stack Engineer & Hackathon Builder from India</h1>
 
       {/* Vercel Speed Insights */}
       <SpeedInsights />
 
-      {/* Preloader */}
-      <Preloader onComplete={handlePreloaderComplete} />
+      {isCurtainMounted && <LiquidPreloader />}
 
       {/* Scroll progress indicator */}
-      {!loading && <ScrollProgress />}
+      {isPreloaderDone && <ScrollProgress />}
 
-      {/* Main content — invisible until preloader fully exits, then fades in */}
-      <div
-        style={{
-          opacity: visible ? 1 : 0,
-          transition: 'opacity 0.6s ease',
-          visibility: visible ? 'visible' : 'hidden',
-        }}
-      >
-        {/* Navigation */}
+      <div className="relative z-10">
         <Navbar />
+        <div className="fixed top-4 right-[5.25rem] sm:right-[5.75rem] lg:right-16 z-50 flex items-center gap-2 pointer-events-none">
+          <CommandTrigger />
+          <SoundToggle />
+        </div>
 
-        {/* Section 1: Hero */}
-        <HeroSection />
+        <div className="relative">
+          <HeroSection />
+          <ExpertiseSection />
+        </div>
 
-        {/* Section 2: Expertise */}
-        <ExpertiseSection />
-
-        {/* Section 3: About */}
         <AboutSection />
 
         {/* Section 4: Experience & Leadership */}
