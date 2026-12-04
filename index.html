@@ -5,16 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <style>
       html, body { background-color: #050507; }
-      html.js-boot [data-prerender-fallback="true"] { display: none !important; }
     </style>
-    <script>
-      document.documentElement.classList.add('js-boot');
-      window.__sujalBootFallbackTimer = setTimeout(function () {
-        if (document.querySelector('[data-prerender-fallback="true"]')) {
-          document.documentElement.classList.remove('js-boot');
-        }
-      }, 3500);
-    </script>
     <title>Sujal Sule | MERN Stack Developer, Python & Full-Stack Engineer | India</title>
     
     <!-- Favicons & App Manifest -->
@@ -193,115 +184,7 @@
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital,wght@0,400;1,400&family=Barlow:wght@300;400;500;600&display=swap" /></noscript>
   </head>
   <body class="bg-[#050507] antialiased">
-    <div id="root">
-      <!-- SEO Pre-rendered Content: Visible to search crawlers when JavaScript hasn't loaded -->
-      <main style="display:none;" aria-hidden="true">
-        <h1>Sujal Sule — MERN Stack Developer & Hackathon Builder</h1>
-        <p>Sujal Sule is a Full-Stack Developer and Computer Science Engineering student from India, specializing in building scalable, high-performance web applications using the MERN stack (MongoDB, Express, React, Node.js), TypeScript, Python, FastAPI, and modern frontend frameworks. With hands-on experience from multiple national-level hackathons and a portfolio of deployed production applications, Sujal combines strong engineering fundamentals with creative problem-solving to deliver modern digital experiences.</p>
-
-        <h2>About Sujal Sule</h2>
-        <p>Full-Stack AI &amp; Product Engineer building real-time web applications with MERN, TypeScript, and Python/FastAPI. Final-year CSE student and Vice President of the Software Incubation Center with 6+ deployed products across national hackathons. Focused on shipping fast interfaces backed by clean APIs and multimodal AI.</p>
-        <h3>Education</h3>
-        <p>B.Tech in Computer Science &amp; Engineering — SDBC, Indore | 2023 – 2027</p>
-
-        <h2>Experience &amp; Leadership</h2>
-        <article>
-          <h3>Open Source Contributor — GirlScript Summer of Code (GSSoC '26)</h3>
-          <p>Jun 2026 – Aug 2026 | Remote</p>
-          <ul>
-            <li>Collaborated on community-driven open-source repositories using Git and GitHub workflows.</li>
-            <li>Contributed code, resolved issues, and participated in peer code reviews.</li>
-          </ul>
-        </article>
-        <article>
-          <h3>ServiceNow Virtual Intern — ServiceNow University (AICTE &amp; SmartBridge)</h3>
-          <p>Jun 2026 – Jul 2026 (10 Jun – 06 Jul) | Remote | ID: SNU2028585</p>
-          <ul>
-            <li>Completed hands-on training in ServiceNow Administration, Flow Designer, Reporting, and the Automated Test Framework (ATF).</li>
-            <li>Explored Agentic AI fundamentals, enterprise workflow automation, and Certified System Administrator (CSA) exam prep.</li>
-          </ul>
-        </article>
-        <article>
-          <h3>Vice President — Software Incubation Center (SIC), SDBC Indore</h3>
-          <p>Jul 2025 – Jun 2026 | Indore</p>
-          <ul>
-            <li>Led student development teams, managed project roadmaps, and optimized technical workflows.</li>
-            <li>Coordinated campus tech initiatives and bridged communication between developers and end users.</li>
-          </ul>
-        </article>
-
-        <h2>Technical Stack</h2>
-        <ul>
-          <li><strong>Languages:</strong> TypeScript, JavaScript (ES6+), Python, SQL, C++</li>
-          <li><strong>Frontend:</strong> React 19, Next.js, Vite, Tailwind CSS, Framer Motion, Three.js</li>
-          <li><strong>Backend &amp; Data:</strong> FastAPI, Node.js, Express, WebSockets, MongoDB, PostgreSQL, Firebase, Supabase</li>
-          <li><strong>Cloud &amp; Tools:</strong> Vercel, GCP, Render, Docker, Git/GitHub</li>
-        </ul>
-
-        <h2>Featured Projects — Full-Stack Web Applications</h2>
-
-        <article>
-          <h3>SkillSwap</h3>
-          <p><strong>Live:</strong> <a href="https://skillswap.sujalsule.in/">skillswap.sujalsule.in</a> | <strong>GitHub:</strong> <a href="https://github.com/Sujal-Sule/SkillSwap-Minor-Project">github.com/Sujal-Sule/SkillSwap-Minor-Project</a></p>
-          <p>Real-time peer-to-peer skill exchange platform. Engineered WebSocket-based live workspace sync and Gemini AI matching to pair learners instantly. (2nd Runner Up — Glitch the Grid '26)</p>
-          <p><strong>Tech Stack:</strong> React.js, TypeScript, FastAPI, MongoDB, WebSockets, Gemini AI</p>
-        </article>
-
-        <article>
-          <h3>SafePulse</h3>
-          <p><strong>Live:</strong> <a href="https://safepulse.teamcodezilla.in/">safepulse.teamcodezilla.in</a> | <strong>GitHub:</strong> <a href="https://github.com/Sujal-Sule/SafePulse">github.com/Sujal-Sule/SafePulse</a></p>
-          <p>Smart-city crowd monitoring and emergency response platform. Built Mapbox GL live density heatmaps and sub-second Firebase sensor streaming with automated threshold alerting. (Finalist — Project Morpheus '26)</p>
-          <p><strong>Tech Stack:</strong> React.js, FastAPI, Mapbox GL, Firebase, Supabase</p>
-        </article>
-
-        <article>
-          <h3>EchoBook</h3>
-          <p><strong>Live:</strong> <a href="https://echobook.sujalsule.in/">echobook.sujalsule.in</a> | <strong>GitHub:</strong> <a href="https://github.com/Sujal-Sule/EchoBook">github.com/Sujal-Sule/EchoBook</a></p>
-          <p>Multimodal storytelling platform for real-time voice and text interaction. Built multi-turn conversation state management over WebSockets and the Gemini Live API. (Google Cloud Gemini Live Agent Challenge '26)</p>
-          <p><strong>Tech Stack:</strong> Next.js, TypeScript, FastAPI, WebSockets, Gemini Live API</p>
-        </article>
-
-        <article>
-          <h3>SafeFlow</h3>
-          <p><strong>Live:</strong> <a href="https://safeflow.teamcodezilla.in/">safeflow.teamcodezilla.in</a> | <strong>GitHub:</strong> <a href="https://github.com/Sujal-Sule/Team_CodeZilla_SafeFlow_INNOTHON2.0">github.com/Sujal-Sule/Team_CodeZilla_SafeFlow_INNOTHON2.0</a></p>
-          <p>Urban traffic and crowd flow analytics dashboard. Built Leaflet spatial flow-vector layers and FastAPI time-series congestion prediction for live rerouting.</p>
-          <p><strong>Tech Stack:</strong> React.js, TypeScript, FastAPI, Leaflet</p>
-        </article>
-
-        <article>
-          <h3>Origyn — Blockchain-Powered Supply Chain Traceability Platform</h3>
-          <p><strong>GitHub:</strong> <a href="https://github.com/Sujal-Sule/Origyn">github.com/Sujal-Sule/Origyn</a></p>
-          <p>Blockchain-powered supply chain traceability platform. Engineered immutable on-chain provenance writes, FastAPI IoT telemetry streaming over WebSockets, and a dual-client React + Expo app.</p>
-          <p><strong>Tech Stack:</strong> React.js, TypeScript, Vite, FastAPI, Python, Expo React Native, WebSockets, Web3</p>
-        </article>
-
-        <article>
-          <h3>AAROGYA AI — Preventive Health Ecosystem with AI-Driven Medical Analysis</h3>
-          <p><strong>GitHub:</strong> <a href="https://github.com/Sujal-Sule/Team_CodeZilla_AAROGYA.AI">github.com/Sujal-Sule/Team_CodeZilla_AAROGYA.AI</a></p>
-          <p>AI-powered preventive health ecosystem. Built TensorFlow human-pose yoga posture correction, custom medical RAG document analysis with Gemini, and real-time OpenCV fall detection.</p>
-          <p><strong>Tech Stack:</strong> React.js, TypeScript, Vite, FastAPI, Python, Firebase, Google Gemini, TensorFlow, OpenCV</p>
-        </article>
-
-        <h2>Hackathons &amp; Prototyping</h2>
-        <ul>
-          <li><strong>Glitch the Grid (GDG IIPS DAVV, 2026)</strong> — Award: 2nd Runner Up — <em>SkillSwap:</em> Solo Full-Stack Developer — Built the real-time workspace sync and Gemini AI matching platform end-to-end.</li>
-          <li><strong>Project Morpheus (SIT Lonavala, 2026)</strong> — Award: Finalist — <em>SafePulse:</em> Full-Stack Developer — Engineered live Mapbox crowd-containment dashboards and animated threat gauges.</li>
-          <li><strong>BGI Hackathon (2026)</strong> — <em>Origyn:</em> Solo Web3 Developer — Shipped dual-client (React + Expo) provenance tracking with FastAPI IoT telemetry.</li>
-          <li><strong>Gemini Live Agent Challenge (Google Cloud, 2026)</strong> — <em>EchoBook:</em> AI &amp; Frontend Lead — Built low-latency multimodal voice/text state management over WebSockets.</li>
-          <li><strong>Odoo Hackathon 2025 (Gandhinagar, 2025)</strong> — Award: Top 200 Nationwide — <em>SkillSwap (v1.0):</em> Full-Stack Developer — Shipped the initial SkillSwap prototype in a 6-hour sprint, qualifying for offline finals.</li>
-          <li><strong>HACKATRON (IIITM Gwalior, 2025)</strong> — <em>AAROGYA AI:</em> Solo Full-Stack &amp; AI Developer — Integrated TensorFlow yoga pose correction, medical RAG, and fall detection.</li>
-        </ul>
-
-        <h2>Professional Contact & Networking</h2>
-        <p>Open to Full-Stack AI &amp; Software Engineer roles (Remote / India) — let's talk.</p>
-        <ul>
-          <li><strong>Email:</strong> <a href="mailto:sujalsule31@gmail.com">sujalsule31@gmail.com</a></li>
-          <li><strong>LinkedIn:</strong> <a href="https://www.linkedin.com/in/sujal-sule/">linkedin.com/in/sujal-sule</a></li>
-          <li><strong>GitHub:</strong> <a href="https://github.com/Sujal-Sule">github.com/Sujal-Sule</a></li>
-          <li><strong>Twitter / X:</strong> <a href="https://x.com/SujalSule_31">x.com/SujalSule_31</a></li>
-        </ul>
-      </main>
-    </div>
+    <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

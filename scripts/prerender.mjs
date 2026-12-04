@@ -61,99 +61,6 @@ function replaceTag(html, regex, replacement) {
   return regex.test(html) ? html.replace(regex, replacement) : html;
 }
 
-function renderBlogArticleMarkup(post) {
-  const sectionsHtml = post.sections
-    .map((section) => {
-      const paragraphs = section.paragraphs
-        .map((p) => `<p style="color:#e2e8f0;margin:0 0 16px;">${escapeHtml(p)}</p>`)
-        .join('\n          ');
-
-      const callout = section.callout
-        ? `\n          <aside style="border-left:3px solid #14b8a6;padding:12px 16px;margin:20px 0;background:#0d1f21;color:#cbd5e1;">${escapeHtml(section.callout)}</aside>`
-        : '';
-
-      const code = section.code
-        ? `\n          <figure style="margin:20px 0;background:#0b0d13;border:1px solid #222733;border-radius:12px;padding:16px;overflow-x:auto;"><figcaption style="font-size:12px;color:#94a3b8;margin-bottom:8px;">${escapeHtml(section.code.filename)} (${escapeHtml(section.code.lang)})</figcaption><pre style="margin:0;font-family:monospace;font-size:13px;color:#e2e8f0;"><code>${escapeHtml(section.code.snippet)}</code></pre></figure>`
-        : '';
-
-      return `
-        <section id="${escapeAttr(section.id)}" style="margin-bottom:36px;">
-          <h2 style="font-size:24px;color:#ffffff;margin:0 0 14px;font-style:italic;">${escapeHtml(section.heading)}</h2>
-          ${paragraphs}${callout}${code}
-        </section>`;
-    })
-    .join('\n');
-
-  const navLinks = [
-    `<a href="/blog" style="color:#99f6e4;margin-right:16px;text-decoration:none;">← All Engineering Notes</a>`,
-    `<a href="/" style="color:#99f6e4;margin-right:16px;text-decoration:none;">Portfolio Home</a>`,
-    ...post.internalLinks.map(
-      (link) =>
-        `<a href="${escapeAttr(link.href)}" style="color:#99f6e4;margin-right:16px;text-decoration:none;">${escapeHtml(link.label)}</a>`,
-    ),
-  ].join('\n          ');
-
-  return `
-      <main style="min-height:100vh;background:#050507;color:#f8fafc;padding:64px 24px;font-family:system-ui,-apple-system,sans-serif;max-width:820px;margin:0 auto;line-height:1.75;">
-        <article>
-          <p style="font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:#99f6e4;margin-bottom:12px;">${escapeHtml(post.category)} · ${escapeHtml(post.readTime)} · ${escapeHtml(post.publishedAt.slice(0, 10))}</p>
-          <h1 style="font-size:clamp(2.1rem,4vw,3.3rem);margin:0 0 18px;font-style:italic;color:#ffffff;line-height:1.08;">${escapeHtml(post.title)}</h1>
-          <p style="font-size:18px;color:#cbd5e1;margin:0 0 32px;">${escapeHtml(post.description)}</p>
-          ${sectionsHtml}
-          <nav aria-label="Article links" style="padding-top:24px;border-top:1px solid rgba(255,255,255,0.12);line-height:2;">
-            ${navLinks}
-          </nav>
-        </article>
-      </main>`;
-}
-
-function renderFallbackMarkup(route) {
-  if (route.blogPost) {
-    return renderBlogArticleMarkup(route.blogPost);
-  }
-
-  const { fallback } = route;
-  const stackItems = fallback.techStack
-    .map((item) => `<li>${escapeHtml(item)}</li>`)
-    .join('\n          ');
-  const highlightItems = fallback.highlights
-    .map((item) => `<li>${escapeHtml(item)}</li>`)
-    .join('\n          ');
-  const navLinks = fallback.links
-    .map((link) => {
-      const attrs = link.external ? ' target="_blank" rel="noopener noreferrer"' : '';
-      return `<a href="${escapeAttr(link.href)}"${attrs} style="color:#99f6e4;margin-right:16px;text-decoration:none;">${escapeHtml(link.label)}</a>`;
-    })
-    .join('\n        ');
-
-  return `
-      <main style="min-height:100vh;background:#050507;color:#f8fafc;padding:64px 24px;font-family:system-ui,-apple-system,sans-serif;max-width:860px;margin:0 auto;line-height:1.6;">
-        <p style="font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:#94a3b8;margin-bottom:12px;">${escapeHtml(fallback.eyebrow)}</p>
-        <h1 style="font-size:clamp(2rem,4vw,3.25rem);margin:0 0 16px;font-style:italic;color:#ffffff;">${escapeHtml(fallback.heading)}</h1>
-        <p style="font-size:18px;color:#cbd5e1;margin:0 0 20px;">${escapeHtml(fallback.tagline)}</p>
-        <p style="font-size:16px;color:#94a3b8;margin:0 0 32px;">${escapeHtml(fallback.summary)}</p>
-        <section style="margin-bottom:28px;">
-          <h2 style="font-size:20px;color:#ffffff;margin:0 0 10px;">${escapeHtml(fallback.detailsTitle)}</h2>
-          <p style="color:#cbd5e1;margin:0;">${escapeHtml(fallback.detailsBody)}</p>
-        </section>
-        <section style="margin-bottom:28px;">
-          <h2 style="font-size:18px;color:#ffffff;margin:0 0 10px;">Technical Stack</h2>
-          <ul style="color:#cbd5e1;padding-left:20px;margin:0;">
-            ${stackItems}
-          </ul>
-        </section>
-        <section style="margin-bottom:32px;">
-          <h2 style="font-size:18px;color:#ffffff;margin:0 0 10px;">Key Highlights</h2>
-          <ul style="color:#cbd5e1;padding-left:20px;margin:0;">
-            ${highlightItems}
-          </ul>
-        </section>
-        <nav aria-label="Portfolio links" style="padding-top:20px;border-top:1px solid rgba(255,255,255,0.12);line-height:2;">
-          ${navLinks}
-        </nav>
-      </main>`;
-}
-
 function buildRouteHtml(route) {
   let html = baseHtml;
 
@@ -227,11 +134,7 @@ function buildRouteHtml(route) {
     html = html.replace(/<\/head>/i, routeJsonLdTag);
   }
 
-  html = replaceTag(
-    html,
-    /<div\s+id="root">[\s\S]*?<\/div>/i,
-    `<div id="root"><div data-prerender-fallback="true">${renderFallbackMarkup(route)}\n      </div>\n    </div>`,
-  );
+  html = replaceTag(html, /<div\s+id="root">[\s\S]*?<\/div>/i, '<div id="root"></div>');
 
   return html;
 }
