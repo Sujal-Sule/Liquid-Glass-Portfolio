@@ -17,6 +17,7 @@ import { CommandPaletteProvider } from './context/CommandPaletteContext.tsx';
 import { RouteTransitionProvider } from './context/RouteTransitionContext.tsx';
 import ProjectCaseStudyOverlay from './components/ProjectCaseStudyOverlay.tsx';
 import CommandPalette from './components/CommandPalette.tsx';
+import AgentActionToast from './components/AgentActionToast.tsx';
 import './index.css';
 
 createRoot(document.getElementById('root')!).render(
@@ -39,6 +40,7 @@ createRoot(document.getElementById('root')!).render(
                       </Routes>
                       <ProjectCaseStudyOverlay />
                       <CommandPalette />
+                      <AgentActionToast />
                     </RouteTransitionProvider>
                   </CommandPaletteProvider>
                 </CaseStudyProvider>

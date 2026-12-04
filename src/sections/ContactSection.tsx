@@ -12,6 +12,7 @@ import { ArrowUpRight, CheckCircle2, Copy, Loader2 } from 'lucide-react';
 import LiquidGlass from '../components/LiquidGlass';
 import EditorialHeading from '../components/EditorialHeading';
 import TelemetryScramble from '../components/TelemetryScramble';
+import SujalAIGlyph from '../components/SujalAIGlyph';
 import { useSound } from '../context/SoundContext';
 import { usePerformance } from '../context/PerformanceContext';
 
@@ -77,6 +78,7 @@ export default function ContactSection() {
   const [formData, setFormData] = useState({ name: '', email: '', message: '', website: '' });
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
+  const [aiDraftHint, setAiDraftHint] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
 
   const [isInView, setIsInView] = useState(false);
@@ -104,6 +106,33 @@ export default function ContactSection() {
       desktopQuery.removeEventListener('change', updateCapability);
       motionQuery.removeEventListener('change', updateCapability);
     };
+  }, []);
+
+  useEffect(() => {
+    const onPrefill = (event: Event) => {
+      const detail = (event as CustomEvent<{ name?: string; email?: string; message?: string }>)
+        .detail;
+      if (!detail) return;
+      setFormData((prev) => ({
+        ...prev,
+        ...(typeof detail.name === 'string' && detail.name.trim()
+          ? { name: detail.name.trim() }
+          : {}),
+        ...(typeof detail.email === 'string' && detail.email.trim()
+          ? { email: detail.email.trim() }
+          : {}),
+        ...(typeof detail.message === 'string' && detail.message.trim()
+          ? { message: detail.message.trim() }
+          : {}),
+        website: '',
+      }));
+      setStatus('idle');
+      setErrorMessage('');
+      setAiDraftHint(true);
+    };
+
+    window.addEventListener('sujal:prefill-contact', onPrefill);
+    return () => window.removeEventListener('sujal:prefill-contact', onPrefill);
   }, []);
 
   useEffect(() => {
@@ -174,6 +203,7 @@ export default function ContactSection() {
           throw new Error(responseData?.error || response.statusText || 'Failed to send message.');
         }
         setStatus('success');
+        setAiDraftHint(false);
         playSuccessChime();
         setFormData({ name: '', email: '', message: '', website: '' });
         setTimeout(() => setStatus('idle'), 5000);
@@ -325,6 +355,12 @@ export default function ContactSection() {
               className="w-full bg-transparent px-5 py-3.5 text-sm sm:text-base text-white placeholder-white/40 font-body focus:outline-none resize-none border-0 block [color-scheme:dark]"
             />
           </LiquidGlass>
+          {aiDraftHint && status === 'idle' && (
+            <div className="text-[11px] font-mono tracking-[0.12em] uppercase text-[#99F6E4]/85 text-center flex items-center justify-center gap-1.5">
+              <SujalAIGlyph size={12} className="text-[#99F6E4]" />
+              <span>Drafted by Sujal AI — review &amp; send</span>
+            </div>
+          )}
           {status === 'error' && (
             <div className="text-red-400 text-xs sm:text-sm font-body px-2 text-center">{errorMessage}</div>
           )}
