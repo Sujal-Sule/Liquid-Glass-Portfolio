@@ -1,0 +1,104 @@
+import { useEffect, useRef, type ElementType, type ReactNode } from 'react';
+import { gsap, SplitText, scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
+
+interface EditorialHeadingProps {
+  as?: ElementType;
+  children: ReactNode;
+  className?: string;
+  trigger?: 'mount' | 'scroll' | 'manual';
+  startWhen?: boolean;
+  delay?: number;
+  start?: string;
+  once?: boolean;
+  containerAnimation?: gsap.core.Animation;
+}
+
+export default function EditorialHeading({
+  as: Component = 'h2',
+  children,
+  className = '',
+  trigger = 'scroll',
+  startWhen = true,
+  delay = 0,
+  start = 'top 84%',
+  once = true,
+  containerAnimation,
+}: EditorialHeadingProps) {
+  const headingRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const el = headingRef.current;
+    if (!el || !startWhen) return;
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion || trigger === 'manual') {
+      gsap.set(el, { autoAlpha: 1, clearProps: 'visibility,opacity' });
+      return;
+    }
+
+    let cancelled = false;
+    let ctx: gsap.Context | null = null;
+
+    const initSplit = () => {
+      if (cancelled || !headingRef.current) return;
+
+      ctx = gsap.context(() => {
+        SplitText.create(el, {
+          type: 'lines',
+          mask: 'lines',
+          autoSplit: true,
+          aria: 'auto',
+          onSplit: (self) => {
+            self.masks.forEach((mask) => {
+              mask.classList.add('editorial-line-mask');
+            });
+            gsap.set(el, { autoAlpha: 1 });
+
+            return gsap.from(self.lines, {
+              yPercent: 112,
+              rotateZ: 0.8,
+              duration: 0.95,
+              delay,
+              stagger: 0.085,
+              ease: 'power4.out',
+              force3D: true,
+              clearProps: 'transform',
+              scrollTrigger:
+                trigger === 'scroll'
+                  ? {
+                      trigger: el,
+                      start,
+                      once,
+                      ...(containerAnimation ? { containerAnimation } : {}),
+                    }
+                  : undefined,
+            });
+          },
+        });
+      }, el);
+
+      if (!cancelled) scheduleScrollTriggerRefresh();
+    };
+
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(initSplit);
+    } else {
+      initSplit();
+    }
+
+    return () => {
+      cancelled = true;
+      ctx?.revert();
+    };
+  }, [startWhen, trigger, delay, start, once, containerAnimation]);
+
+  return (
+    <Component
+      ref={headingRef}
+      className={className}
+      style={trigger === 'manual' ? undefined : { visibility: 'hidden' }}
+    >
+      {children}
+    </Component>
+  );
+}

@@ -7,6 +7,8 @@ interface FadingVideoProps {
   maxOpacity?: number;
   fadeTop?: number;
   fadeBottom?: number;
+  softMask?: boolean;
+  playbackRate?: number;
   /** Controls video preloading. Use 'auto' for above-fold hero, 'none' for below-fold. Default: 'none' */
   preload?: 'none' | 'metadata' | 'auto';
 }
@@ -20,6 +22,8 @@ export default function FadingVideo({
   maxOpacity = 1,
   fadeTop = 0,
   fadeBottom = 0,
+  softMask = false,
+  playbackRate = 1,
   preload = 'none',
 }: FadingVideoProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -97,7 +101,17 @@ export default function FadingVideo({
     const video = videoRef.current;
     if (!video) return;
 
+    const syncPlaybackRate = () => {
+      video.defaultPlaybackRate = playbackRate;
+      if (Math.abs(video.playbackRate - playbackRate) > 0.001) {
+        video.playbackRate = playbackRate;
+      }
+    };
+
+    syncPlaybackRate();
+
     const handlePlaying = () => {
+      syncPlaybackRate();
       if (!hasFadedIn.current) {
         fadeTo(maxOpacity, FADE_MS);
         hasFadedIn.current = true;
@@ -109,6 +123,7 @@ export default function FadingVideo({
     video.addEventListener('playing', handlePlaying);
 
     if (isInView) {
+      syncPlaybackRate();
       video.play().catch(() => {
         // Safe catch for autoplay restrictions
       });
@@ -122,7 +137,16 @@ export default function FadingVideo({
       }
       video.removeEventListener('playing', handlePlaying);
     };
-  }, [isInView, maxOpacity, src]);
+  }, [isInView, maxOpacity, playbackRate, src]);
+
+  const maskStyle: CSSProperties = softMask
+    ? {
+        WebkitMaskImage:
+          'radial-gradient(ellipse 84% 76% at 50% 50%, #000 30%, transparent 94%)',
+        maskImage:
+          'radial-gradient(ellipse 84% 76% at 50% 50%, #000 30%, transparent 94%)',
+      }
+    : {};
 
   return (
     <div
@@ -136,6 +160,7 @@ export default function FadingVideo({
         overflow: 'hidden',
         pointerEvents: 'none',
         zIndex: 0,
+        ...maskStyle,
       }}
     >
       <video
@@ -155,9 +180,16 @@ export default function FadingVideo({
         playsInline
         loop
         preload={preload}
+        onLoadedMetadata={(e) => {
+          e.currentTarget.defaultPlaybackRate = playbackRate;
+          e.currentTarget.playbackRate = playbackRate;
+        }}
+        onPlay={(e) => {
+          e.currentTarget.defaultPlaybackRate = playbackRate;
+          e.currentTarget.playbackRate = playbackRate;
+        }}
       />
 
-      {/* Top edge fade: black → transparent */}
       {fadeTop > 0 && (
         <div
           style={{
@@ -166,14 +198,13 @@ export default function FadingVideo({
             left: 0,
             right: 0,
             height: `${fadeTop}%`,
-            background: 'linear-gradient(to bottom, black, transparent)',
+            background: 'linear-gradient(to bottom, #050507, transparent)',
             pointerEvents: 'none',
             zIndex: 1,
           }}
         />
       )}
 
-      {/* Bottom edge fade: transparent → black */}
       {fadeBottom > 0 && (
         <div
           style={{
@@ -182,7 +213,7 @@ export default function FadingVideo({
             left: 0,
             right: 0,
             height: `${fadeBottom}%`,
-            background: 'linear-gradient(to top, black, transparent)',
+            background: 'linear-gradient(to top, #050507, transparent)',
             pointerEvents: 'none',
             zIndex: 1,
           }}
