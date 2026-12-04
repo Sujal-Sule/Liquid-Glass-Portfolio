@@ -1,100 +1,287 @@
-import { useState } from 'react';
-import { ArrowUpRight, CheckCircle2 } from 'lucide-react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { ArrowUp, ArrowUpRight, CheckCircle2 } from 'lucide-react';
+import LiquidGlass from '../components/LiquidGlass';
+import TelemetryScramble from '../components/TelemetryScramble';
+import { useSmoothScroll } from '../context/SmoothScrollContext';
+import { useRouteTransition } from '../context/RouteTransitionContext';
+import { useSound } from '../context/SoundContext';
+import { gsap, useGSAP, scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
+
+const EMAIL = 'sujalsule31@gmail.com';
+
+const navLinks = [
+  { name: 'Portfolio', target: 'portfolio' },
+  { name: 'Expertise', target: 'expertise' },
+  { name: 'About', target: 'about' },
+  { name: 'Experience', target: 'experience' },
+  { name: 'Stack', target: 'stack' },
+  { name: 'Projects', target: 'archives' },
+  { name: 'Hackathons', target: 'hackathons' },
+  { name: 'Contact', target: 'contact' },
+];
+
+const socials = [
+  { name: 'GitHub', href: 'https://github.com/Sujal-Sule' },
+  { name: 'LinkedIn', href: 'https://www.linkedin.com/in/sujal-sule/' },
+  { name: 'X / Twitter', href: 'https://x.com/SujalSule_31' },
+];
+
+function formatIstTime(date: Date) {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).format(date);
+}
 
 export default function FooterSection() {
+  const footerRef = useRef<HTMLElement>(null);
+  const wordmarkStageRef = useRef<HTMLDivElement>(null);
+
   const [copied, setCopied] = useState(false);
-  const EMAIL = 'sujalsule31@gmail.com';
+  const [istClock, setIstClock] = useState<string>('--:--:--');
+  const [spotlightActive, setSpotlightActive] = useState(false);
+
+  const { scrollToSection } = useSmoothScroll();
+  const { navigateWithRipple } = useRouteTransition();
+  const { playGlassClick, playSuccessChime } = useSound();
+
+  useEffect(() => {
+    const updateClock = () => setIstClock(formatIstTime(new Date()));
+    updateClock();
+    const timer = window.setInterval(updateClock, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useGSAP(
+    () => {
+      const footer = footerRef.current;
+      const wordmarkEl = footer?.querySelector<HTMLElement>('[data-footer-wordmark]');
+      if (!footer || !wordmarkEl) return;
+
+      const mm = gsap.matchMedia();
+
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.fromTo(
+          wordmarkEl,
+          { y: 36, opacity: 0.4 },
+          {
+            y: 0,
+            opacity: 1,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: footer,
+              start: 'top bottom',
+              end: 'bottom bottom',
+              scrub: 0.8,
+            },
+          },
+        );
+        scheduleScrollTriggerRefresh();
+      });
+
+      mm.add('(prefers-reduced-motion: reduce)', () => {
+        gsap.set(wordmarkEl, { y: 0, opacity: 1, clearProps: 'all' });
+      });
+
+      return () => mm.revert();
+    },
+    { scope: footerRef },
+  );
 
   const handleCopy = () => {
     navigator.clipboard.writeText(EMAIL).then(() => {
+      playSuccessChime();
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      window.dispatchEvent(new CustomEvent('sujal:email-copied'));
+      window.setTimeout(() => setCopied(false), 2000);
     });
   };
 
-  const navLinks = [
-    { name: 'Portfolio', target: 'portfolio' },
-    { name: 'Expertise', target: 'expertise' },
-    { name: 'About', target: 'about' },
-    { name: 'Experience', target: 'experience' },
-    { name: 'Tech Stack', target: 'stack' },
-    { name: 'Projects', target: 'archives' },
-    { name: 'Hackathons', target: 'hackathons' },
-    { name: 'Contact', target: 'contact' },
-  ];
-
-  const scrollToSection = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  const handleNavClick = (target: string) => {
+    playGlassClick();
+    window.dispatchEvent(new CustomEvent('sujal:nav-jump', { detail: { target } }));
+    scrollToSection(target);
   };
 
-  const socials = [
-    { name: 'GitHub', href: 'https://github.com/Sujal-Sule' },
-    { name: 'LinkedIn', href: 'https://www.linkedin.com/in/sujal-sule/' },
-    { name: 'X / Twitter', href: 'https://x.com/SujalSule_31' },
-  ];
+  const handleWordmarkMove = (e: MouseEvent<HTMLDivElement>) => {
+    const stage = wordmarkStageRef.current;
+    if (!stage) return;
+    const rect = stage.getBoundingClientRect();
+    const fx = `${((e.clientX - rect.left) / Math.max(rect.width, 1)) * 100}%`;
+    const fy = `${((e.clientY - rect.top) / Math.max(rect.height, 1)) * 100}%`;
+    stage.style.setProperty('--fx', fx);
+    stage.style.setProperty('--fy', fy);
+  };
 
   return (
-    <footer className="relative bg-black border-t border-white/5 overflow-hidden">
-      <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 80% 40% at 50% 100%, rgba(255,255,255,0.025) 0%, transparent 70%)' }} />
-      <div className="relative z-10 px-6 sm:px-8 md:px-16 lg:px-20 pt-10 sm:pt-16 pb-6 sm:pb-10 container mx-auto">
-        {/* Mobile: 2-col grid. Desktop: 12-col grid */}
-        <div className="grid grid-cols-2 md:grid-cols-12 gap-8 md:gap-8">
-          {/* Brand block — full width on mobile */}
-          <div className="col-span-2 md:col-span-4 flex flex-col gap-4 sm:gap-6">
-            <div className="flex items-center gap-4">
-              <div onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="w-10 h-10 sm:w-12 sm:h-12 liquid-glass flex items-center justify-center cursor-pointer group">
-                <span className="font-heading italic text-xl sm:text-2xl lowercase transform -translate-y-0.5 group-hover:scale-110 transition-transform">ss</span>
-              </div>
-              <div className="flex items-center gap-2 liquid-glass rounded-full px-3 py-1.5 sm:px-4 sm:py-2.5">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500" />
-                </span>
-                <span className="text-[10px] sm:text-xs font-body text-green-400 font-medium">Available for Hire</span>
-              </div>
-            </div>
-            <p className="text-xs sm:text-sm text-white/40 font-body font-light leading-relaxed max-w-[30ch]">Full-Stack Developer crafting scalable web systems and modern digital experiences.</p>
+    <footer
+      ref={footerRef}
+      className="relative border-t border-white/[0.08] overflow-x-clip bg-[#050507]/70"
+    >
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background:
+            'radial-gradient(ellipse 80% 45% at 50% 100%, rgba(255,255,255,0.03) 0%, transparent 72%)',
+        }}
+      />
+
+      <div className="relative z-10 w-full max-w-7xl mx-auto px-6 sm:px-8 md:px-12 xl:px-16 pt-10 sm:pt-14 pb-6 sm:pb-8">
+        <div className="grid grid-cols-1 lg:grid-cols-[auto_1fr_auto] items-start lg:items-center gap-6 pb-8 sm:pb-10 border-b border-white/[0.08]">
+          <div className="flex flex-wrap items-center gap-3">
+            <LiquidGlass
+              shape="pill"
+              className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5"
+            >
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+              </span>
+              <span className="text-[11px] font-body text-emerald-300 font-medium tracking-wide">
+                Available for 2026/2027 Roles
+              </span>
+            </LiquidGlass>
+
+            <span className="text-[11px] font-mono tabular-nums tracking-[0.16em] text-zinc-400 uppercase px-2.5 py-1 rounded-full border border-white/[0.08] bg-white/[0.02]">
+              IST · {istClock}
+            </span>
           </div>
 
-          {/* Navigation — 1 column on mobile grid */}
-          <div className="col-span-1 md:col-span-3 md:col-start-6 flex flex-col gap-3 sm:gap-4">
-            <span className="text-[10px] text-white/25 uppercase tracking-widest font-body">Navigation</span>
-            <nav className="flex flex-col gap-1.5 sm:gap-2.5">
-              {navLinks.map(link => (
-                <button key={link.name} onClick={() => scrollToSection(link.target)} className="text-xs sm:text-sm text-white/45 hover:text-white transition-colors font-body font-light text-left cursor-pointer">{link.name}</button>
+          <div className="flex flex-col sm:flex-row lg:justify-center flex-wrap items-start sm:items-center gap-x-5 gap-y-2.5">
+            <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              {navLinks.map((link) => (
+                <button
+                  key={link.target}
+                  type="button"
+                  onClick={() => handleNavClick(link.target)}
+                  className="text-xs font-body text-white/55 hover:text-white transition-colors cursor-pointer"
+                >
+                  {link.name}
+                </button>
               ))}
             </nav>
+
+            <span aria-hidden="true" className="hidden sm:inline-block h-3 w-px bg-white/15" />
+
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+              {socials.map((s) => (
+                <a
+                  key={s.name}
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-body text-white/55 hover:text-white transition-colors inline-flex items-center gap-1 group"
+                >
+                  {s.name}
+                  <ArrowUpRight className="w-3 h-3 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                </a>
+              ))}
+            </div>
           </div>
 
-          {/* Connect + Email — 1 column on mobile grid */}
-          <div className="col-span-1 md:col-span-3 md:col-start-10 flex flex-col gap-4 sm:gap-8">
-            <div className="flex flex-col gap-3 sm:gap-4">
-              <span className="text-[10px] text-white/25 uppercase tracking-widest font-body">Connect</span>
-              <nav className="flex flex-col gap-1.5 sm:gap-2.5">
-                {socials.map(s => (
-                  <a key={s.name} href={s.href} target="_blank" rel="noopener noreferrer" className="text-xs sm:text-sm text-white/45 hover:text-white transition-colors font-body font-light flex items-center gap-1.5 group">
-                    {s.name}
-                    <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 -translate-y-0.5 translate-x-0 group-hover:translate-x-0.5 transition-all" />
-                  </a>
-                ))}
-              </nav>
-            </div>
+          <div className="flex items-center gap-2.5">
+            <LiquidGlass
+              as="button"
+              type="button"
+              shape="pill"
+              data-cursor="pointer"
+              onClick={(e: MouseEvent<HTMLButtonElement>) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const x = e.clientX || rect.left + rect.width / 2;
+                const y = e.clientY || rect.top + rect.height / 2;
+                navigateWithRipple('/sujalOS-spatial-command-deck', { x, y });
+              }}
+              className="rounded-full px-3.5 py-1.5 text-[11px] font-mono uppercase tracking-[0.16em] text-white/85 hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <span>SujalOS</span>
+              <span aria-hidden="true" className="text-[#99F6E4]">◈</span>
+            </LiquidGlass>
 
-            {/* Email copy — full width on mobile */}
-            <button onClick={handleCopy} className="liquid-glass rounded-xl sm:rounded-2xl p-3 sm:p-4 flex flex-col gap-1.5 sm:gap-2 text-left group cursor-pointer hover:bg-white/[0.04] active:scale-[0.98] transition-all duration-200 w-full col-span-2 md:col-span-1">
-              <span className="text-[10px] text-white/25 uppercase tracking-widest font-body">Get in touch</span>
-              <span className="font-body text-xs sm:text-sm text-white/80 group-hover:text-white transition-colors break-all leading-snug">{EMAIL}</span>
-              <span className={`text-[10px] font-body transition-all duration-300 flex items-center gap-1.5 ${copied ? 'text-green-400' : 'text-white/30 group-hover:text-white/50'}`}>
-                {copied ? (<><CheckCircle2 className="w-3 h-3" /> Copied!</>) : (<><ArrowUpRight className="w-3 h-3" /> Click to copy</>)}
-              </span>
-            </button>
+            <LiquidGlass
+              as="button"
+              type="button"
+              shape="pill"
+              data-cursor="pointer"
+              aria-label="Back to top"
+              onClick={() => {
+                playGlassClick();
+                scrollToSection(0, { duration: 1.4 });
+              }}
+              className="rounded-full px-3.5 py-1.5 text-[11px] font-mono uppercase tracking-[0.16em] text-white/75 hover:text-white inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <span>Back to Top</span>
+              <ArrowUp className="w-3 h-3" />
+            </LiquidGlass>
           </div>
         </div>
 
-        {/* Copyright bar */}
-        <div className="mt-6 sm:mt-12 pt-4 sm:pt-8 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-4">
-          <p className="text-[10px] sm:text-xs text-white/20 font-body tracking-widest uppercase">© 2026 Sujal Sule. All rights reserved.</p>
-          <p className="text-[10px] sm:text-xs text-white/15 font-body">Built with React · Vite · Tailwind CSS · Motion</p>
+        <div
+          ref={wordmarkStageRef}
+          onMouseEnter={(e) => {
+            setSpotlightActive(true);
+            handleWordmarkMove(e);
+          }}
+          onMouseMove={handleWordmarkMove}
+          onMouseLeave={() => setSpotlightActive(false)}
+          className="relative py-8 sm:py-12 md:py-16 overflow-y-visible select-none text-center"
+        >
+          <div data-footer-wordmark className="relative inline-block overflow-visible will-change-transform">
+            <span
+              className="block font-heading italic text-[clamp(4.5rem,15.5vw,15rem)] leading-[1.04] pt-[0.06em] pb-[0.22em] -my-[0.08em] tracking-[-0.04em] bg-gradient-to-b from-white via-zinc-200 to-zinc-600/75 bg-clip-text text-transparent px-4"
+            >
+              Sujal Sule
+            </span>
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-0 block font-heading italic text-[clamp(4.5rem,15.5vw,15rem)] leading-[1.04] pt-[0.06em] pb-[0.22em] -my-[0.08em] tracking-[-0.04em] bg-clip-text text-transparent px-4 transition-opacity duration-300 ${
+                spotlightActive ? 'opacity-100' : 'opacity-0'
+              }`}
+              style={{
+                backgroundImage:
+                  'radial-gradient(240px circle at var(--fx, 50%) var(--fy, 50%), rgba(255, 255, 255, 0.96) 0%, rgba(203, 213, 225, 0.36) 40%, transparent 72%)',
+              }}
+            >
+              Sujal Sule
+            </span>
+          </div>
+        </div>
+
+        <div className="pt-5 sm:pt-6 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
+          <TelemetryScramble
+            as="p"
+            text="© 2026 SUJAL SULE · INDORE, INDIA"
+            className="text-[10.5px] font-mono text-white/35 tracking-[0.2em] uppercase tabular-nums"
+          />
+
+          <button
+            type="button"
+            data-cursor="copy"
+            onClick={handleCopy}
+            className="text-[11px] font-mono tracking-[0.14em] text-white/75 hover:text-white transition-colors inline-flex items-center gap-2 cursor-pointer"
+          >
+            <span>{EMAIL}</span>
+            <span
+              className={`text-[10px] uppercase tracking-[0.16em] inline-flex items-center gap-1 ${
+                copied ? 'text-emerald-400' : 'text-white/40'
+              }`}
+            >
+              {copied ? (
+                <>
+                  <CheckCircle2 className="w-3 h-3" /> Copied
+                </>
+              ) : (
+                'Copy'
+              )}
+            </span>
+          </button>
+
+          <p className="text-[10.5px] font-mono text-white/30 tracking-[0.2em] uppercase">
+            REACT · WEBGPU · GSAP · LENIS
+          </p>
         </div>
       </div>
     </footer>

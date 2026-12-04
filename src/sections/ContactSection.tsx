@@ -1,11 +1,148 @@
-import { useState, FormEvent } from 'react';
-import { ArrowUpRight, Loader2, CheckCircle2 } from 'lucide-react';
-import FadingVideo from '../components/FadingVideo';
+import {
+  Component,
+  Suspense,
+  lazy,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
+import { ArrowUpRight, CheckCircle2, Copy, Loader2 } from 'lucide-react';
+import LiquidGlass from '../components/LiquidGlass';
+import EditorialHeading from '../components/EditorialHeading';
+import TelemetryScramble from '../components/TelemetryScramble';
+import { useSound } from '../context/SoundContext';
+import { usePerformance } from '../context/PerformanceContext';
+
+const ContactLiquidOrb = lazy(() => import('../components/ContactLiquidOrb'));
+
+interface OrbErrorBoundaryProps {
+  fallback: ReactNode;
+  children: ReactNode;
+  onError: () => void;
+}
+
+interface OrbErrorBoundaryState {
+  hasError: boolean;
+}
+
+class OrbErrorBoundary extends Component<OrbErrorBoundaryProps, OrbErrorBoundaryState> {
+  state: OrbErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): OrbErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidCatch() {
+    this.props.onError();
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback;
+    }
+    return this.props.children;
+  }
+}
+
+function StaticOrbFallback() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center">
+      <div
+        className="w-[460px] h-[340px] sm:w-[680px] sm:h-[460px] rounded-full opacity-75"
+        style={{
+          background:
+            'radial-gradient(ellipse 75% 65% at 50% 50%, rgba(13, 148, 136, 0.14) 0%, rgba(67, 56, 202, 0.14) 40%, rgba(5, 5, 7, 0) 74%)',
+          boxShadow: 'inset 0 1px 24px rgba(226, 232, 240, 0.08)',
+        }}
+      />
+    </div>
+  );
+}
+
+function detectWebGLSupport(): boolean {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return false;
+  try {
+    if ('gpu' in navigator) return true;
+    const canvas = document.createElement('canvas');
+    return Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'));
+  } catch {
+    return false;
+  }
+}
 
 export default function ContactSection() {
-  const [formData, setFormData] = useState({ name: '', email: '', message: '' });
+  const sectionRef = useRef<HTMLElement>(null);
+  const [formData, setFormData] = useState({ name: '', email: '', message: '', website: '' });
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
+  const [copiedEmail, setCopiedEmail] = useState(false);
+
+  const [isInView, setIsInView] = useState(false);
+  const [shouldLoadOrb, setShouldLoadOrb] = useState(false);
+  const [webglFailed, setWebglFailed] = useState(false);
+  const [canUse3D, setCanUse3D] = useState(false);
+
+  const { playSuccessChime } = useSound();
+  const { tier, isEvaluated } = usePerformance();
+  const EMAIL = 'sujalsule31@gmail.com';
+
+  useEffect(() => {
+    const desktopQuery = window.matchMedia('(min-width: 768px)');
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const hasWebGL = detectWebGLSupport();
+
+    const updateCapability = () => {
+      setCanUse3D(desktopQuery.matches && !motionQuery.matches && hasWebGL);
+    };
+
+    updateCapability();
+    desktopQuery.addEventListener('change', updateCapability);
+    motionQuery.addEventListener('change', updateCapability);
+    return () => {
+      desktopQuery.removeEventListener('change', updateCapability);
+      motionQuery.removeEventListener('change', updateCapability);
+    };
+  }, []);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || !canUse3D || webglFailed) return;
+
+    const preloadObserver = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShouldLoadOrb(true);
+          preloadObserver.disconnect();
+        }
+      },
+      { rootMargin: '500px' },
+    );
+
+    const viewObserver = new IntersectionObserver(
+      ([entry]) => {
+        setIsInView(entry.isIntersecting);
+      },
+      { rootMargin: '200px', threshold: 0 },
+    );
+
+    preloadObserver.observe(el);
+    viewObserver.observe(el);
+
+    return () => {
+      preloadObserver.disconnect();
+      viewObserver.disconnect();
+    };
+  }, [canUse3D, webglFailed]);
+
+  const handleCopyEmail = () => {
+    navigator.clipboard.writeText(EMAIL).then(() => {
+      setCopiedEmail(true);
+      window.dispatchEvent(new CustomEvent('sujal:email-copied'));
+      setTimeout(() => setCopiedEmail(false), 2000);
+    });
+  };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -28,16 +165,17 @@ export default function ContactSection() {
       body: JSON.stringify(formData),
     })
       .then(async (response) => {
-        const contentType = response.headers.get("content-type");
+        const contentType = response.headers.get('content-type');
         let responseData;
-        if (contentType && contentType.includes("application/json")) {
+        if (contentType && contentType.includes('application/json')) {
           responseData = await response.json();
         }
         if (!response.ok) {
           throw new Error(responseData?.error || response.statusText || 'Failed to send message.');
         }
         setStatus('success');
-        setFormData({ name: '', email: '', message: '' });
+        playSuccessChime();
+        setFormData({ name: '', email: '', message: '', website: '' });
         setTimeout(() => setStatus('idle'), 5000);
       })
       .catch((error) => {
@@ -46,38 +184,181 @@ export default function ContactSection() {
       });
   };
 
+  const render3DOrb = isEvaluated && tier !== 'low' && canUse3D && !webglFailed;
+
   return (
-    <section id="contact" aria-label="Contact Sujal Sule — Get In Touch" className="relative py-16 sm:py-32 px-6 sm:px-8 md:px-16 lg:px-20 bg-black min-h-[80vh] sm:min-h-screen overflow-hidden flex flex-col justify-center">
-      <FadingVideo src={import.meta.env.VITE_CONTACT_VIDEO_URL} className="z-0" style={{ filter: "hue-rotate(90deg) saturate(1.2) brightness(0.5)", transform: "scale(1.1)" }} maxOpacity={0.3} fadeTop={22} fadeBottom={22} />
-      <div className="relative z-10 container mx-auto max-w-5xl">
-        <span className="text-sm font-body text-white/40 mb-4 sm:mb-6 block tracking-widest uppercase">// Contact</span>
-        <h2 className="font-heading italic text-white text-4xl sm:text-5xl md:text-6xl lg:text-7xl tracking-[-2px] mb-6 sm:mb-12">Start a conversation</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 sm:gap-16 lg:gap-24">
-          <div>
-            <p className="text-sm sm:text-lg text-white/60 font-body font-light mb-6 sm:mb-12 leading-relaxed">Open to Full-Stack AI &amp; Software Engineer roles (Remote / India) — let's talk.</p>
-            <div className="flex flex-col gap-3 sm:gap-6">
-              <a href="mailto:sujalsule31@gmail.com" className="flex items-center gap-3 sm:gap-4 group w-fit">
-                <div className="w-10 h-10 sm:w-12 sm:h-12 liquid-glass rounded-full flex items-center justify-center transition-transform group-hover:scale-110"><ArrowUpRight className="w-4 h-4 sm:w-5 sm:h-5 text-white/70 group-hover:text-white transition-colors" /></div>
-                <span className="text-sm sm:text-lg text-white/80 font-body group-hover:text-white transition-colors">sujalsule31@gmail.com</span>
-              </a>
-              <a href="https://www.linkedin.com/in/sujal-sule/" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 sm:gap-4 group w-fit">
-                <div className="w-10 h-10 sm:w-12 sm:h-12 liquid-glass rounded-full flex items-center justify-center transition-transform group-hover:scale-110"><ArrowUpRight className="w-4 h-4 sm:w-5 sm:h-5 text-white/70 group-hover:text-white transition-colors" /></div>
-                <span className="text-sm sm:text-lg text-white/80 font-body group-hover:text-white transition-colors">LinkedIn Profile</span>
-              </a>
-            </div>
-          </div>
-          <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:gap-5">
-            <input type="text" id="contact-name" aria-label="Your Name" placeholder="Name" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="w-full liquid-glass rounded-xl sm:rounded-2xl px-4 sm:px-6 py-3 sm:py-4 text-sm sm:text-base text-white placeholder-white/40 font-body focus:outline-none focus:bg-white/[0.03] transition-all bg-transparent border border-transparent focus:border-white/10" />
-            <input type="email" id="contact-email" aria-label="Your Email Address" placeholder="Email" required value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} className="w-full liquid-glass rounded-xl sm:rounded-2xl px-4 sm:px-6 py-3 sm:py-4 text-sm sm:text-base text-white placeholder-white/40 font-body focus:outline-none focus:bg-white/[0.03] transition-all bg-transparent border border-transparent focus:border-white/10" />
-            <textarea id="contact-message" aria-label="Your Message" placeholder="Your Message..." rows={3} required value={formData.message} onChange={(e) => setFormData({ ...formData, message: e.target.value })} className="w-full liquid-glass rounded-xl sm:rounded-2xl px-4 sm:px-6 py-3 sm:py-4 text-sm sm:text-base text-white placeholder-white/40 font-body focus:outline-none focus:bg-white/[0.03] transition-all resize-none bg-transparent border border-transparent focus:border-white/10" />
-            {status === 'error' && <div className="text-red-400 text-xs sm:text-sm font-body px-2">{errorMessage}</div>}
-            {status === 'success' && <div className="text-green-400 text-xs sm:text-sm font-body px-2 flex items-center gap-2"><CheckCircle2 className="w-4 h-4" /> Message sent successfully!</div>}
-            <button type="submit" disabled={status === 'loading'} className="liquid-glass-strong rounded-full px-6 sm:px-8 py-3 sm:py-4 text-xs sm:text-sm font-medium text-white flex items-center justify-center gap-2 hover:bg-white/10 transition-colors mt-1 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed">
-              {status === 'loading' ? (<>Sending... <Loader2 className="w-4 h-4 animate-spin" /></>) : (<>Send Message <ArrowUpRight className="w-4 h-4" /></>)}
-            </button>
-          </form>
+    <section
+      id="contact"
+      ref={sectionRef}
+      aria-label="Contact Sujal Sule — Get In Touch"
+      className="min-h-screen flex flex-col justify-center items-center relative overflow-hidden px-6 py-28"
+    >
+      {render3DOrb ? (
+        shouldLoadOrb ? (
+          <OrbErrorBoundary fallback={<StaticOrbFallback />} onError={() => setWebglFailed(true)}>
+            <Suspense fallback={<StaticOrbFallback />}>
+              <ContactLiquidOrb containerRef={sectionRef} isInView={isInView} />
+            </Suspense>
+          </OrbErrorBoundary>
+        ) : (
+          <StaticOrbFallback />
+        )
+      ) : (
+        <StaticOrbFallback />
+      )}
+
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-10"
+        style={{
+          background:
+            'radial-gradient(ellipse 46% 52% at 50% 50%, rgba(5, 5, 7, 0.72) 0%, rgba(5, 5, 7, 0.42) 56%, rgba(5, 5, 7, 0) 100%)',
+        }}
+      />
+
+      <div className="relative z-20 w-full max-w-2xl mx-auto flex flex-col items-center text-center my-auto">
+        <div className="mb-4">
+          <TelemetryScramble
+            text="// CONTACT"
+            className="section-eyebrow inline-block"
+          />
         </div>
+        <EditorialHeading
+          as="h2"
+          className="font-heading italic text-white text-5xl sm:text-6xl md:text-7xl font-display-section mb-4"
+        >
+          Start a conversation
+        </EditorialHeading>
+        <p className="text-sm sm:text-base text-zinc-300 font-body font-light leading-relaxed max-w-[54ch] prose-pretty mb-8">
+          Open to Full-Stack AI &amp; Software Engineer roles (Remote / India) — let's talk.
+        </p>
+
+        <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 mb-8">
+          <LiquidGlass
+            as="button"
+            type="button"
+            shape="pill"
+            data-cursor="copy"
+            onClick={handleCopyEmail}
+            aria-label={`Copy email address ${EMAIL}`}
+            style={{
+              background: 'rgba(5, 5, 7, 0.28)',
+              textShadow: '0 1px 6px rgba(0, 0, 0, 0.7)',
+            }}
+            className="rounded-full px-5 py-2.5 text-xs sm:text-sm font-body text-white/90 flex items-center gap-2 cursor-pointer"
+          >
+            {copiedEmail ? (
+              <>
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                <span className="text-emerald-300">Copied!</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-3.5 h-3.5 text-white/60" />
+                <span>{EMAIL}</span>
+              </>
+            )}
+          </LiquidGlass>
+
+          <LiquidGlass
+            as="a"
+            href="https://www.linkedin.com/in/sujal-sule/"
+            target="_blank"
+            rel="noopener noreferrer"
+            shape="pill"
+            style={{
+              background: 'rgba(5, 5, 7, 0.28)',
+              textShadow: '0 1px 6px rgba(0, 0, 0, 0.7)',
+            }}
+            className="rounded-full px-5 py-2.5 text-xs sm:text-sm font-body text-white/90 flex items-center gap-1.5 cursor-pointer"
+          >
+            LinkedIn <ArrowUpRight className="w-3.5 h-3.5 text-white/70" />
+          </LiquidGlass>
+        </div>
+
+        <form onSubmit={handleSubmit} className="w-full max-w-xl flex flex-col gap-3.5 text-left [color-scheme:dark]">
+          <input
+            type="text"
+            name="website"
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            value={formData.website}
+            onChange={(e) => setFormData({ ...formData, website: e.target.value })}
+            className="hidden"
+          />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <LiquidGlass variant="sheet" shape="rounded" sheen className="w-full rounded-2xl">
+              <input
+                type="text"
+                id="contact-name"
+                aria-label="Your Name"
+                placeholder="Name"
+                required
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                className="w-full bg-transparent px-5 py-3.5 text-sm sm:text-base text-white placeholder-white/40 font-body focus:outline-none border-0 [color-scheme:dark]"
+              />
+            </LiquidGlass>
+            <LiquidGlass variant="sheet" shape="rounded" sheen className="w-full rounded-2xl">
+              <input
+                type="email"
+                id="contact-email"
+                aria-label="Your Email Address"
+                placeholder="Email"
+                required
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                className="w-full bg-transparent px-5 py-3.5 text-sm sm:text-base text-white placeholder-white/40 font-body focus:outline-none border-0 [color-scheme:dark]"
+              />
+            </LiquidGlass>
+          </div>
+          <LiquidGlass variant="sheet" shape="rounded" sheen className="w-full rounded-2xl">
+            <textarea
+              id="contact-message"
+              aria-label="Your Message"
+              placeholder="Your Message..."
+              rows={4}
+              required
+              value={formData.message}
+              onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+              className="w-full bg-transparent px-5 py-3.5 text-sm sm:text-base text-white placeholder-white/40 font-body focus:outline-none resize-none border-0 block [color-scheme:dark]"
+            />
+          </LiquidGlass>
+          {status === 'error' && (
+            <div className="text-red-400 text-xs sm:text-sm font-body px-2 text-center">{errorMessage}</div>
+          )}
+          {status === 'success' && (
+            <div className="text-green-400 text-xs sm:text-sm font-body px-2 flex items-center justify-center gap-2">
+              <CheckCircle2 className="w-4 h-4" /> Message sent successfully!
+            </div>
+          )}
+          <LiquidGlass
+            as="button"
+            type="submit"
+            variant="strong"
+            shape="pill"
+            disabled={status === 'loading'}
+            className="w-full rounded-full px-8 py-4 text-sm font-medium text-white flex items-center justify-center gap-2 mt-1 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          >
+            {status === 'loading' ? (
+              <>
+                Sending... <Loader2 className="w-4 h-4 animate-spin" />
+              </>
+            ) : (
+              <>
+                Send Message <ArrowUpRight className="w-4 h-4" />
+              </>
+            )}
+          </LiquidGlass>
+        </form>
       </div>
+
+      <TelemetryScramble
+        as="p"
+        text="Indore, India · Built by Sujal Sule · 2026"
+        className="relative z-10 mt-14 text-[11px] font-mono tracking-[0.2em] uppercase text-white/35 text-center"
+      />
     </section>
   );
 }
