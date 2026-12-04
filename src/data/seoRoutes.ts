@@ -1,0 +1,279 @@
+import { projects } from './projects';
+
+export const BASE_URL = 'https://sujalsule.in';
+export const DEFAULT_OG_IMAGE = `${BASE_URL}/android-chrome-512x512.png`;
+export const SITE_LASTMOD = '2026-12-04';
+
+export interface SeoFallbackContent {
+  eyebrow: string;
+  heading: string;
+  tagline: string;
+  summary: string;
+  detailsTitle: string;
+  detailsBody: string;
+  techStack: string[];
+  highlights: string[];
+  links: Array<{ label: string; href: string; external?: boolean }>;
+}
+
+export interface SeoRouteEntry {
+  path: string;
+  title: string;
+  description: string;
+  keywords: string[];
+  canonical: string;
+  ogType: 'website' | 'article';
+  ogImage: string;
+  changefreq: 'weekly' | 'monthly';
+  priority: string;
+  jsonLd: Record<string, unknown>;
+  fallback: SeoFallbackContent;
+}
+
+const homeRoute: SeoRouteEntry = {
+  path: '/',
+  title: 'Sujal Sule | MERN Stack Developer, Python & Full-Stack Engineer | India',
+  description:
+    'Sujal Sule is a MERN Stack Developer and Python full-stack engineer from India. Building scalable web apps, AI-powered platforms, and hackathon-winning projects with React, Node.js, FastAPI & TypeScript.',
+  keywords: [
+    'Sujal Sule',
+    'MERN Stack Developer',
+    'Full-Stack AI Engineer',
+    'Python FastAPI Developer India',
+    'React TypeScript Portfolio',
+    'SkillSwap',
+    'SafePulse',
+    'EchoBook',
+    'SafeFlow',
+    'Origyn',
+    'AAROGYA AI',
+  ],
+  canonical: `${BASE_URL}/`,
+  ogType: 'website',
+  ogImage: DEFAULT_OG_IMAGE,
+  changefreq: 'weekly',
+  priority: '1.0',
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@type': 'ProfilePage',
+    '@id': `${BASE_URL}/#profilepage`,
+    url: `${BASE_URL}/`,
+    name: 'Sujal Sule — Full-Stack AI & MERN Developer Portfolio',
+    dateCreated: '2025-05-24T18:36:00+05:30',
+    dateModified: `${SITE_LASTMOD}T00:00:00+05:30`,
+    mainEntity: {
+      '@type': 'Person',
+      '@id': `${BASE_URL}/#person`,
+      name: 'Sujal Sule',
+      givenName: 'Sujal',
+      familyName: 'Sule',
+      url: `${BASE_URL}/`,
+      image: DEFAULT_OG_IMAGE,
+      jobTitle: 'Full-Stack AI & Software Engineer',
+      description:
+        'Full-Stack AI & Product Engineer building real-time web platforms with React, TypeScript, MERN, Python/FastAPI, and Google Gemini AI.',
+      email: 'sujalsule31@gmail.com',
+      nationality: 'Indian',
+      alumniOf: {
+        '@type': 'EducationalOrganization',
+        name: 'SDBC, Indore — B.Tech in Computer Science & Engineering (2023 – 2027)',
+      },
+      award: [
+        '2nd Runner Up — Glitch the Grid Hackathon, GDG IIPS DAVV 2026',
+        'Finalist — Project Morpheus, SIT Lonavala National Hackathon 2026',
+        'Top 200 Nationwide — Odoo Hackathon Gandhinagar 2025',
+      ],
+      sameAs: [
+        'https://github.com/Sujal-Sule',
+        'https://www.linkedin.com/in/sujal-sule/',
+        'https://x.com/SujalSule_31',
+      ],
+    },
+  },
+  fallback: {
+    eyebrow: 'FULL-STACK AI & PRODUCT ENGINEER // INDORE, INDIA',
+    heading: 'Sujal Sule — Crafting Scalable AI Systems & Modern Web Experiences',
+    tagline:
+      'Building real-time full-stack platforms, multimodal AI products, and tactile web interfaces — from architecture to production.',
+    summary:
+      'Open to 2026/2027 Full-Stack AI & Software Engineer roles (Remote / India). B.Tech CSE (2023–2027) at SDBC Indore and Vice President of the Software Incubation Center.',
+    detailsTitle: 'Selected Builds & Architecture',
+    detailsBody:
+      '6+ deployed full-stack and AI products spanning Gemini Live voice storytelling, WebSocket peer collaboration, Mapbox crowd intelligence, Web3 supply-chain telemetry, and TensorFlow preventive healthcare.',
+    techStack: [
+      'TypeScript',
+      'React 19',
+      'Next.js',
+      'Python',
+      'FastAPI',
+      'Node.js',
+      'WebSockets',
+      'MongoDB',
+      'PostgreSQL',
+      'Three.js / WebGPU',
+    ],
+    highlights: [
+      '2nd Runner Up — Glitch the Grid Hackathon (SkillSwap)',
+      'Finalist — Project Morpheus National Hackathon (SafePulse)',
+      'Top 200 Nationwide — Odoo Hackathon 2025 (SkillSwap v1.0)',
+    ],
+    links: projects.map((p) => ({
+      label: `${p.title} Case Study`,
+      href: `/projects/${p.slug}`,
+    })),
+  },
+};
+
+const projectRoutes: SeoRouteEntry[] = projects.map((project) => {
+  const canonical = `${BASE_URL}/projects/${project.slug}`;
+  return {
+    path: `/projects/${project.slug}`,
+    title: project.seoTitle,
+    description: project.seoDescription,
+    keywords: project.seoKeywords,
+    canonical,
+    ogType: 'article',
+    ogImage: DEFAULT_OG_IMAGE,
+    changefreq: 'monthly',
+    priority: project.imageIndex >= 0 ? '0.9' : '0.8',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'SoftwareApplication',
+          '@id': `${canonical}#software`,
+          name: project.title,
+          headline: project.tagline,
+          description: project.seoDescription,
+          url: project.live || canonical,
+          applicationCategory: 'WebApplication',
+          operatingSystem: 'Web',
+          datePublished: `${project.year}-01-01`,
+          keywords: project.seoKeywords.join(', '),
+          author: {
+            '@type': 'Person',
+            '@id': `${BASE_URL}/#person`,
+            name: 'Sujal Sule',
+            url: `${BASE_URL}/`,
+          },
+          ...(project.live ? { installUrl: project.live } : {}),
+          ...(project.github ? { codeRepository: project.github } : {}),
+          ...(project.hackathon?.award ? { award: project.hackathon.award } : {}),
+        },
+        {
+          '@type': 'BreadcrumbList',
+          '@id': `${canonical}#breadcrumb`,
+          itemListElement: [
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: 'Home',
+              item: `${BASE_URL}/`,
+            },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: 'Projects',
+              item: `${BASE_URL}/#archives`,
+            },
+            {
+              '@type': 'ListItem',
+              position: 3,
+              name: project.title,
+              item: canonical,
+            },
+          ],
+        },
+      ],
+    },
+    fallback: {
+      eyebrow: `${project.id} // ${project.year}${project.hackathon?.award ? ` · ${project.hackathon.award}` : ''}`,
+      heading: `${project.title} — ${project.tagline}`,
+      tagline: project.description,
+      summary: project.solution,
+      detailsTitle: 'System Architecture',
+      detailsBody: project.architecture,
+      techStack: project.techStack.map((t) => `${t.name} (${t.role})`),
+      highlights: project.features,
+      links: [
+        { label: '← Back to Sujal Sule Portfolio', href: '/' },
+        ...(project.live ? [{ label: 'Live Deployment', href: project.live, external: true }] : []),
+        ...(project.github ? [{ label: 'GitHub Repository', href: project.github, external: true }] : []),
+        ...projects
+          .filter((other) => other.slug !== project.slug)
+          .map((other) => ({
+            label: `${other.title} Case Study`,
+            href: `/projects/${other.slug}`,
+          })),
+      ],
+    },
+  };
+});
+
+const sujalOsRoute: SeoRouteEntry = {
+  path: '/sujalOS-spatial-command-deck',
+  title: 'SujalOS Spatial Command Deck — Interactive AI & WebGPU Workspace | Sujal Sule',
+  description:
+    'Explore SujalOS, the interactive WebGPU spatial command deck and multi-turn AI recruiter console engineered by Sujal Sule with React 19, TypeScript, and Google Gemini.',
+  keywords: [
+    'SujalOS',
+    'Spatial Command Deck',
+    'Sujal Sule AI Portfolio',
+    'WebGPU TSL Portfolio',
+    'Interactive Recruiter Console',
+    'Full-Stack AI Engineer Portfolio',
+  ],
+  canonical: `${BASE_URL}/sujalOS-spatial-command-deck`,
+  ogType: 'website',
+  ogImage: DEFAULT_OG_IMAGE,
+  changefreq: 'monthly',
+  priority: '0.8',
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    '@id': `${BASE_URL}/sujalOS-spatial-command-deck#app`,
+    name: 'SujalOS Spatial Command Deck',
+    url: `${BASE_URL}/sujalOS-spatial-command-deck`,
+    description:
+      'Interactive WebGPU spatial command deck and multi-turn Gemini AI recruiter console built by Sujal Sule.',
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'Web',
+    author: {
+      '@type': 'Person',
+      '@id': `${BASE_URL}/#person`,
+      name: 'Sujal Sule',
+      url: `${BASE_URL}/`,
+    },
+  },
+  fallback: {
+    eyebrow: 'SUJAL_OS // v2.6 SPATIAL COMMAND DECK',
+    heading: 'SujalOS Command Deck — Interactive AI & Engineering Telemetry',
+    tagline:
+      'Multi-turn AI recruiter intelligence console paired with direct access to shipped builds, resume telemetry, and architecture notes.',
+    summary:
+      'Full-Stack & AI Engineer crafting real-time React/TypeScript interfaces, FastAPI backends, and low-latency WebSocket architectures.',
+    detailsTitle: 'Command Deck Modules',
+    detailsBody:
+      'Query Sujal’s engineering dossier, inspect live GitHub repository pushes, evaluate role-fit requirements, and launch WebGPU-powered project case studies.',
+    techStack: ['React 19', 'TypeScript', 'Three.js WebGPU / TSL', 'Google Gemini AI', 'GSAP', 'FastAPI'],
+    highlights: [
+      'Multi-turn Gemini AI console with live GitHub repository telemetry',
+      'Role-Fit JD Matcher mapping stack requirements to verified shipped work',
+      'Direct case study launcher for SkillSwap, SafePulse, EchoBook, SafeFlow, Origyn, and AAROGYA AI',
+    ],
+    links: [
+      { label: '← Return to Editorial Portfolio', href: '/' },
+      ...projects.map((p) => ({
+        label: `${p.title} Case Study`,
+        href: `/projects/${p.slug}`,
+      })),
+    ],
+  },
+};
+
+export const seoRoutes: SeoRouteEntry[] = [homeRoute, ...projectRoutes, sujalOsRoute];
+
+export function getSeoRoute(path: string): SeoRouteEntry {
+  const normalized = path === '/' ? '/' : path.replace(/\/+$/, '');
+  return seoRoutes.find((route) => route.path === normalized) ?? homeRoute;
+}

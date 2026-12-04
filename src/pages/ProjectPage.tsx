@@ -17,6 +17,7 @@ import {
 
 } from "lucide-react";
 import { getProjectBySlug, projects } from "../data/projects";
+import { useRouteSeo } from "../hooks/useRouteSeo";
 import LiquidGlass from "../components/LiquidGlass";
 import { useSmoothScroll } from "../context/SmoothScrollContext";
 import proj1Img from '../assets/images/regenerated_image_1779527125445.png';
@@ -66,6 +67,8 @@ export default function ProjectPage() {
   const { scrollToSection } = useSmoothScroll();
   const project = slug ? getProjectBySlug(slug) : undefined;
 
+  useRouteSeo(project ? `/projects/${project.slug}` : undefined);
+
   useEffect(() => {
     scrollToSection(0, { immediate: true });
   }, [slug, scrollToSection]);
@@ -101,54 +104,6 @@ export default function ProjectPage() {
     transition: { duration: 0.6, ease: "easeOut" as const },
   };
 
-  // JSON-LD for this specific project
-  const projectSchema = {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    name: project.title,
-    description: project.seoDescription,
-    url: project.live || `https://sujalsule.in/projects/${project.slug}`,
-    applicationCategory: "WebApplication",
-    operatingSystem: "Web",
-    author: {
-      "@type": "Person",
-      name: "Sujal Sule",
-      url: "https://sujalsule.in/",
-    },
-    ...(project.live && { installUrl: project.live }),
-    ...(project.github && {
-      codeRepository: project.github,
-    }),
-    datePublished: `${project.year}-01-01`,
-    keywords: project.seoKeywords.join(", "),
-  };
-
-  // BreadcrumbList schema
-  const breadcrumbSchema = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      {
-        "@type": "ListItem",
-        position: 1,
-        name: "Home",
-        item: "https://sujalsule.in/",
-      },
-      {
-        "@type": "ListItem",
-        position: 2,
-        name: "Projects",
-        item: "https://sujalsule.in/",
-      },
-      {
-        "@type": "ListItem",
-        position: 3,
-        name: project.title,
-        item: `https://sujalsule.in/projects/${project.slug}`,
-      },
-    ],
-  };
-
   return (
     <div className="min-h-screen text-white selection:bg-white/20 relative">
       {/* Textured background — film grain */}
@@ -156,39 +111,6 @@ export default function ProjectPage() {
       <div className="fixed inset-0 z-0 opacity-[0.12]" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=%270 0 512 512%27 xmlns=%27http://www.w3.org/2000/svg%27%3E%3Cfilter id=%27noise%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%270.65%27 numOctaves=%274%27 stitchTiles=%27stitch%27/%3E%3C/filter%3E%3Crect width=%27100%25%27 height=%27100%25%27 filter=%27url(%23noise)%27/%3E%3C/svg%3E")', backgroundRepeat: 'repeat', backgroundSize: '512px 512px' }} />
       <div className="fixed inset-0 z-0" style={{ background: 'radial-gradient(ellipse 70% 50% at 50% 0%, rgba(255,255,255,0.025) 0%, transparent 50%), radial-gradient(ellipse 90% 50% at 50% 100%, rgba(255,255,255,0.015) 0%, transparent 50%), radial-gradient(circle at 50% 50%, transparent 30%, rgba(0,0,0,0.3) 100%)' }} />
       <div className="relative z-10">
-      <Helmet>
-        <title>{project.seoTitle}</title>
-        <meta name="description" content={project.seoDescription} />
-        <meta name="keywords" content={project.seoKeywords.join(", ")} />
-        <link
-          rel="canonical"
-          href={`https://sujalsule.in/projects/${project.slug}`}
-        />
-
-        {/* Open Graph */}
-        <meta property="og:type" content="article" />
-        <meta
-          property="og:url"
-          content={`https://sujalsule.in/projects/${project.slug}`}
-        />
-        <meta property="og:title" content={project.seoTitle} />
-        <meta property="og:description" content={project.seoDescription} />
-        <meta property="og:site_name" content="Sujal Sule — Developer Portfolio" />
-
-        {/* Twitter */}
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={project.seoTitle} />
-        <meta name="twitter:description" content={project.seoDescription} />
-        <meta name="twitter:creator" content="@SujalSule_31" />
-
-        {/* Schema */}
-        <script type="application/ld+json">
-          {JSON.stringify(projectSchema)}
-        </script>
-        <script type="application/ld+json">
-          {JSON.stringify(breadcrumbSchema)}
-        </script>
-      </Helmet>
 
       {/* Fixed top scrim & nav */}
       <div

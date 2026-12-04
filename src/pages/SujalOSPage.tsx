@@ -24,6 +24,7 @@ import { useCaseStudy } from '../context/CaseStudyContext';
 import { useCommandPalette } from '../context/CommandPaletteContext';
 import { useSound } from '../context/SoundContext';
 import { usePerformance } from '../context/PerformanceContext';
+import { useRouteSeo } from '../hooks/useRouteSeo';
 
 const HeroObsidianCanvas = lazy(() => import('../components/HeroObsidianCanvas'));
 
@@ -31,6 +32,7 @@ const EMAIL = 'sujalsule31@gmail.com';
 const RESUME_URL = import.meta.env.VITE_RESUME_URL || '/Sujal_Sule_Resume.pdf';
 
 export default function SujalOSPage() {
+  useRouteSeo('/sujalOS-spatial-command-deck');
   const containerRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
   const [canUse3D, setCanUse3D] = useState(false);

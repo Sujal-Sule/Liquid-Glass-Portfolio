@@ -5,6 +5,7 @@ import SoundToggle from './components/SoundToggle';
 import CommandTrigger from './components/CommandTrigger';
 import AmbientObsidianBackdrop from './components/AmbientObsidianBackdrop';
 import { usePreloader } from './context/PreloaderContext';
+import { useRouteSeo } from './hooks/useRouteSeo';
 import Navbar from './sections/Navbar';
 import HeroSection from './sections/HeroSection';
 import ExpertiseSection from './sections/ExpertiseSection';
@@ -17,6 +18,7 @@ import ContactSection from './sections/ContactSection';
 import FooterSection from './sections/FooterSection';
 
 export default function App() {
+  useRouteSeo('/');
   const { isPreloaderDone, isCurtainMounted } = usePreloader();
 
   return (

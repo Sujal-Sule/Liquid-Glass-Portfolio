@@ -9,7 +9,7 @@ Full-Stack AI & Product Engineer building real-time web applications with MERN, 
 ## Experience & Leadership
 
 - **Open Source Contributor** — GirlScript Summer of Code (GSSoC '26) (Jun 2026 – Aug 2026 | Remote): Collaborated on community-driven open-source repositories using Git and GitHub workflows; contributed code, resolved issues, and participated in peer code reviews.
-- **ServiceNow Virtual Intern** — ServiceNow University (AICTE & SmartBridge) (Jun 2026 – Jul 2026 | Remote | ID: SNU2028585): Completed hands-on training in ServiceNow Administration, Flow Designer, Reporting, and ATF; explored Agentic AI fundamentals, enterprise workflow automation, and CSA exam prep.
+- **ServiceNow Virtual Intern** — ServiceNow University (AICTE & SmartBridge) (Jun 2026 – Jul 2026 | Remote | ID: SNU2026585): Completed hands-on training in ServiceNow Administration, Flow Designer, Reporting, and ATF; explored Agentic AI fundamentals, enterprise workflow automation, and CSA exam prep.
 - **Vice President** — Software Incubation Center (SIC), SDBC Indore (Jul 2025 – Jun 2026 | Indore): Led student development teams, managed project roadmaps, optimized technical workflows, and coordinated campus tech initiatives.
 
 ## Quick Identity Facts
