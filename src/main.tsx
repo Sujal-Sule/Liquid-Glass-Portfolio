@@ -6,6 +6,8 @@ import { Analytics } from '@vercel/analytics/react';
 import App from './App.tsx';
 import ProjectPage from './pages/ProjectPage.tsx';
 import SujalOSPage from './pages/SujalOSPage.tsx';
+import BlogIndexPage from './pages/BlogIndexPage.tsx';
+import BlogPostPage from './pages/BlogPostPage.tsx';
 import LiquidCursor from './components/LiquidCursor.tsx';
 import LiquidGlassFilter from './components/LiquidGlassFilter.tsx';
 import { SmoothScrollProvider } from './context/SmoothScrollContext.tsx';
@@ -37,6 +39,8 @@ createRoot(document.getElementById('root')!).render(
                         <Route path="/" element={<App />} />
                         <Route path="/projects/:slug" element={<ProjectPage />} />
                         <Route path="/sujalOS-spatial-command-deck" element={<SujalOSPage />} />
+                        <Route path="/blog" element={<BlogIndexPage />} />
+                        <Route path="/blog/:slug" element={<BlogPostPage />} />
                       </Routes>
                       <ProjectCaseStudyOverlay />
                       <CommandPalette />

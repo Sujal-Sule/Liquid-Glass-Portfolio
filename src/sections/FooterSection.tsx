@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowUp, ArrowUpRight, CheckCircle2 } from 'lucide-react';
 import LiquidGlass from '../components/LiquidGlass';
 import TelemetryScramble from '../components/TelemetryScramble';
@@ -163,6 +164,13 @@ export default function FooterSection() {
                   {link.name}
                 </button>
               ))}
+              <Link
+                to="/blog"
+                onClick={() => playGlassClick()}
+                className="text-xs font-body text-white/70 hover:text-white transition-colors"
+              >
+                Writing
+              </Link>
             </nav>
 
             <span aria-hidden="true" className="hidden sm:inline-block h-3 w-px bg-white/15" />

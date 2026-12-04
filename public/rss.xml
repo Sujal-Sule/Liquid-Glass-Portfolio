@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Sujal Sule — Engineering Notes</title>
+    <link>https://sujalsule.in/blog</link>
+    <description>Technical deep dives on WebGPU/TSL shaders, SVG optical refraction, Gemini Live WebSocket AI systems, and React + Vite architecture.</description>
+    <language>en-us</language>
+    <lastBuildDate>Fri, 04 Dec 2026 19:40:13 GMT</lastBuildDate>
+    <atom:link href="https://sujalsule.in/rss.xml" rel="self" type="application/rss+xml" />
+  <item>
+    <title>Optical Liquid Glass in React: True Edge Refraction with SVG feDisplacementMap</title>
+    <link>https://sujalsule.in/blog/optical-liquid-glass-svg-fedisplacementmap-react</link>
+    <guid isPermaLink="true">https://sujalsule.in/blog/optical-liquid-glass-svg-fedisplacementmap-react</guid>
+    <description>Build Apple-style optical Liquid Glass in React using SDF bevel displacement maps, SVG feDisplacementMap RGB refraction, and plus-lighter specular rims.</description>
+    <category>Graphics &amp; Shaders</category>
+    <pubDate>Sat, 05 Dec 2026 03:30:00 GMT</pubDate>
+  </item>
+  <item>
+    <title>Three.js WebGPU &amp; TSL Shaders in Production with Automatic WebGL 2 Fallback</title>
+    <link>https://sujalsule.in/blog/threejs-webgpu-tsl-shaders-webgl2-fallback</link>
+    <guid isPermaLink="true">https://sujalsule.in/blog/threejs-webgpu-tsl-shaders-webgl2-fallback</guid>
+    <description>Deploy Three.js WebGPU and TSL node shaders in production with automatic WebGL 2 fallback, FPS adaptive tiering, and curved SDF borders on scroll planes.</description>
+    <category>Graphics &amp; Shaders</category>
+    <pubDate>Sat, 05 Dec 2026 04:30:00 GMT</pubDate>
+  </item>
+  <item>
+    <title>Building a Real-Time Voice AI App with Gemini Live API, FastAPI &amp; WebSockets</title>
+    <link>https://sujalsule.in/blog/gemini-live-api-fastapi-websockets-voice-agent</link>
+    <guid isPermaLink="true">https://sujalsule.in/blog/gemini-live-api-fastapi-websockets-voice-agent</guid>
+    <description>Architect low-latency voice and text AI apps using the Gemini Live API, FastAPI async WebSockets, and multi-turn conversation state orchestration.</description>
+    <category>AI Systems</category>
+    <pubDate>Sat, 05 Dec 2026 05:30:00 GMT</pubDate>
+  </item>
+  <item>
+    <title>Static HTML Pre-Rendering for React 19 &amp; Vite SEO Without Next.js or Puppeteer</title>
+    <link>https://sujalsule.in/blog/prerender-react-vite-seo-without-nextjs</link>
+    <guid isPermaLink="true">https://sujalsule.in/blog/prerender-react-vite-seo-without-nextjs</guid>
+    <description>Eliminate Google Search Console &#39;Crawled - currently not indexed&#39; issues in React 19 + Vite using zero-Puppeteer post-build static HTML pre-rendering.</description>
+    <category>Frontend Architecture</category>
+    <pubDate>Sat, 05 Dec 2026 06:30:00 GMT</pubDate>
+  </item>
+  </channel>
+</rss>

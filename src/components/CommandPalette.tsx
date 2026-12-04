@@ -13,6 +13,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowUpRight,
+  BookOpen,
   Check,
   Code2,
   Compass,
@@ -30,6 +31,7 @@ import {
 } from 'lucide-react';
 import { gsap } from '../lib/gsapSetup';
 import { projects } from '../data/projects';
+import { blogPosts } from '../data/blogPosts';
 import { useCommandPalette } from '../context/CommandPaletteContext';
 import { useCaseStudy } from '../context/CaseStudyContext';
 import { useSound } from '../context/SoundContext';
@@ -57,6 +59,7 @@ type CommandCategory =
   | 'Recruiter Fast-Track'
   | 'Navigate Sections'
   | 'Projects & Case Studies'
+  | 'Writing'
   | 'Studio Controls';
 
 interface CommandItem {
@@ -76,6 +79,7 @@ const CATEGORY_ORDER: CommandCategory[] = [
   'Recruiter Fast-Track',
   'Navigate Sections',
   'Projects & Case Studies',
+  'Writing',
   'Studio Controls',
 ];
 
@@ -619,6 +623,37 @@ export default function CommandPalette() {
       run: () => handleProjectSelect(proj.slug),
     }));
 
+    const writingItems: CommandItem[] = [
+      {
+        id: 'writing-index',
+        category: 'Writing',
+        label: 'Engineering Notes (/blog)',
+        subtitle: 'Deep dives on Liquid Glass, WebGPU/TSL, Gemini Live & SEO',
+        badge: 'BLOG',
+        keywords: ['blog', 'writing', 'articles', 'journal', 'notes', 'posts'],
+        icon: <BookOpen className="w-4 h-4 text-[#99F6E4]" />,
+        run: () => {
+          playGlassClick();
+          closePalette({ restoreFocus: false });
+          navigate('/blog');
+        },
+      },
+      ...blogPosts.map((post) => ({
+        id: `writing-${post.slug}`,
+        category: 'Writing' as const,
+        label: post.title,
+        subtitle: `${post.category} · ${post.readTime}`,
+        badge: 'READ',
+        keywords: ['blog', 'article', 'read', post.category.toLowerCase(), ...post.tags],
+        icon: <BookOpen className="w-4 h-4" />,
+        run: () => {
+          playGlassClick();
+          closePalette({ restoreFocus: false });
+          navigate(`/blog/${post.slug}`);
+        },
+      })),
+    ];
+
     const isSpatialDeck = pathname === '/sujalOS-spatial-command-deck';
 
     const studioControls: CommandItem[] = [
@@ -704,7 +739,7 @@ export default function CommandPalette() {
       },
     ];
 
-    return [...fastTrack, ...sections, ...projectItems, ...studioControls];
+    return [...fastTrack, ...sections, ...projectItems, ...writingItems, ...studioControls];
   }, [
     closePalette,
     copiedEmail,
@@ -716,6 +751,7 @@ export default function CommandPalette() {
     isAmbientPlaying,
     isSfxEnabled,
     mode,
+    navigate,
     navigateSection,
     navigateWithRipple,
     pathname,

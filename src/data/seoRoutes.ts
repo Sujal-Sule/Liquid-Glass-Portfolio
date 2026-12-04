@@ -1,8 +1,9 @@
 import { projects } from './projects';
+import { blogPosts, type BlogPost } from './blogPosts';
 
 export const BASE_URL = 'https://sujalsule.in';
 export const DEFAULT_OG_IMAGE = `${BASE_URL}/android-chrome-512x512.png`;
-export const SITE_LASTMOD = '2026-12-04';
+export const SITE_LASTMOD = '2026-12-05';
 
 export interface SeoFallbackContent {
   eyebrow: string;
@@ -28,6 +29,7 @@ export interface SeoRouteEntry {
   priority: string;
   jsonLd: Record<string, unknown>;
   fallback: SeoFallbackContent;
+  blogPost?: BlogPost;
 }
 
 const homeRoute: SeoRouteEntry = {
@@ -97,9 +99,9 @@ const homeRoute: SeoRouteEntry = {
       'Building real-time full-stack platforms, multimodal AI products, and tactile web interfaces — from architecture to production.',
     summary:
       'Open to 2026/2027 Full-Stack AI & Software Engineer roles (Remote / India). B.Tech CSE (2023–2027) at SDBC Indore and Vice President of the Software Incubation Center.',
-    detailsTitle: 'Selected Builds & Architecture',
+    detailsTitle: 'Selected Builds & Writing',
     detailsBody:
-      '6+ deployed full-stack and AI products spanning Gemini Live voice storytelling, WebSocket peer collaboration, Mapbox crowd intelligence, Web3 supply-chain telemetry, and TensorFlow preventive healthcare.',
+      '6+ deployed full-stack and AI products spanning Gemini Live voice storytelling, WebSocket peer collaboration, Mapbox crowd intelligence, Web3 supply-chain telemetry, and engineering deep dives.',
     techStack: [
       'TypeScript',
       'React 19',
@@ -117,10 +119,13 @@ const homeRoute: SeoRouteEntry = {
       'Finalist — Project Morpheus National Hackathon (SafePulse)',
       'Top 200 Nationwide — Odoo Hackathon 2025 (SkillSwap v1.0)',
     ],
-    links: projects.map((p) => ({
-      label: `${p.title} Case Study`,
-      href: `/projects/${p.slug}`,
-    })),
+    links: [
+      { label: 'Engineering Notes (/blog)', href: '/blog' },
+      ...projects.map((p) => ({
+        label: `${p.title} Case Study`,
+        href: `/projects/${p.slug}`,
+      })),
+    ],
   },
 };
 
@@ -164,24 +169,9 @@ const projectRoutes: SeoRouteEntry[] = projects.map((project) => {
           '@type': 'BreadcrumbList',
           '@id': `${canonical}#breadcrumb`,
           itemListElement: [
-            {
-              '@type': 'ListItem',
-              position: 1,
-              name: 'Home',
-              item: `${BASE_URL}/`,
-            },
-            {
-              '@type': 'ListItem',
-              position: 2,
-              name: 'Projects',
-              item: `${BASE_URL}/#archives`,
-            },
-            {
-              '@type': 'ListItem',
-              position: 3,
-              name: project.title,
-              item: canonical,
-            },
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${BASE_URL}/` },
+            { '@type': 'ListItem', position: 2, name: 'Projects', item: `${BASE_URL}/#archives` },
+            { '@type': 'ListItem', position: 3, name: project.title, item: canonical },
           ],
         },
       ],
@@ -197,6 +187,7 @@ const projectRoutes: SeoRouteEntry[] = projects.map((project) => {
       highlights: project.features,
       links: [
         { label: '← Back to Sujal Sule Portfolio', href: '/' },
+        { label: 'Engineering Notes (/blog)', href: '/blog' },
         ...(project.live ? [{ label: 'Live Deployment', href: project.live, external: true }] : []),
         ...(project.github ? [{ label: 'GitHub Repository', href: project.github, external: true }] : []),
         ...projects
@@ -205,6 +196,144 @@ const projectRoutes: SeoRouteEntry[] = projects.map((project) => {
             label: `${other.title} Case Study`,
             href: `/projects/${other.slug}`,
           })),
+      ],
+    },
+  };
+});
+
+const blogIndexRoute: SeoRouteEntry = {
+  path: '/blog',
+  title: 'Engineering Notes — AI Systems, WebGPU & React Architecture | Sujal Sule',
+  description:
+    'Technical deep dives by Sujal Sule on optical Liquid Glass shaders, Three.js WebGPU TSL fallbacks, Gemini Live voice WebSockets, and Vite SEO pre-rendering.',
+  keywords: [
+    'Sujal Sule blog',
+    'Engineering Notes',
+    'WebGPU TSL tutorials',
+    'React Liquid Glass SVG',
+    'Gemini Live API FastAPI',
+    'Vite SEO prerender',
+  ],
+  canonical: `${BASE_URL}/blog`,
+  ogType: 'website',
+  ogImage: DEFAULT_OG_IMAGE,
+  changefreq: 'weekly',
+  priority: '0.9',
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${BASE_URL}/blog#collection`,
+        url: `${BASE_URL}/blog`,
+        name: 'Engineering Notes — Architecture, Shaders & AI Systems',
+        description:
+          'Production deep dives into WebGPU/TSL graphics, real-time Gemini Live voice pipelines, SVG optical glass refraction, and React 19 SEO pre-rendering.',
+        isPartOf: { '@id': `${BASE_URL}/#website` },
+        author: { '@type': 'Person', '@id': `${BASE_URL}/#person`, name: 'Sujal Sule', url: `${BASE_URL}/` },
+        hasPart: blogPosts.map((post) => ({
+          '@type': 'BlogPosting',
+          headline: post.title,
+          url: `${BASE_URL}/blog/${post.slug}`,
+          datePublished: post.publishedAt,
+        })),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${BASE_URL}/blog#breadcrumb`,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${BASE_URL}/` },
+          { '@type': 'ListItem', position: 2, name: 'Engineering Notes', item: `${BASE_URL}/blog` },
+        ],
+      },
+    ],
+  },
+  fallback: {
+    eyebrow: 'ARCHITECTURE · SHADERS · AI SYSTEMS',
+    heading: 'Engineering Notes',
+    tagline:
+      'Production architecture deep dives by Sujal Sule covering Three.js WebGPU shaders, SVG optical refraction, FastAPI voice sockets, and static React SEO.',
+    summary: `${blogPosts.length} technical engineering articles with production code patterns, tradeoffs, and architecture walkthroughs.`,
+    detailsTitle: 'Published Articles',
+    detailsBody: blogPosts.map((p) => `${p.title} (${p.readTime}): ${p.summary}`).join(' '),
+    techStack: ['Three.js WebGPU / TSL', 'SVG feDisplacementMap', 'Gemini Live API & FastAPI', 'Vite & esbuild'],
+    highlights: blogPosts.map((p) => `${p.title} — ${p.category} · ${p.readTime}`),
+    links: [
+      { label: '← Back to Sujal Sule Portfolio', href: '/' },
+      ...blogPosts.map((p) => ({
+        label: p.title,
+        href: `/blog/${p.slug}`,
+      })),
+    ],
+  },
+};
+
+const blogPostRoutes: SeoRouteEntry[] = blogPosts.map((post) => {
+  const canonical = `${BASE_URL}/blog/${post.slug}`;
+  return {
+    path: `/blog/${post.slug}`,
+    title: post.seoTitle,
+    description: post.description,
+    keywords: post.tags,
+    canonical,
+    ogType: 'article',
+    ogImage: DEFAULT_OG_IMAGE,
+    changefreq: 'monthly',
+    priority: '0.85',
+    blogPost: post,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'BlogPosting',
+          '@id': `${canonical}#post`,
+          headline: post.title,
+          description: post.description,
+          datePublished: post.publishedAt,
+          dateModified: post.updatedAt,
+          image: DEFAULT_OG_IMAGE,
+          keywords: post.tags.join(', '),
+          articleSection: post.category,
+          author: {
+            '@type': 'Person',
+            '@id': `${BASE_URL}/#person`,
+            name: 'Sujal Sule',
+            url: `${BASE_URL}/`,
+          },
+          publisher: {
+            '@type': 'Person',
+            name: 'Sujal Sule',
+            url: `${BASE_URL}/`,
+          },
+          mainEntityOfPage: {
+            '@type': 'WebPage',
+            '@id': canonical,
+          },
+        },
+        {
+          '@type': 'BreadcrumbList',
+          '@id': `${canonical}#breadcrumb`,
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${BASE_URL}/` },
+            { '@type': 'ListItem', position: 2, name: 'Engineering Notes', item: `${BASE_URL}/blog` },
+            { '@type': 'ListItem', position: 3, name: post.title, item: canonical },
+          ],
+        },
+      ],
+    },
+    fallback: {
+      eyebrow: `${post.category} // ${post.readTime}`,
+      heading: post.title,
+      tagline: post.description,
+      summary: post.summary,
+      detailsTitle: 'Topics Covered',
+      detailsBody: post.sections.map((s) => s.heading).join(' · '),
+      techStack: post.tags,
+      highlights: post.sections.map((s) => s.heading),
+      links: [
+        { label: '← All Engineering Notes', href: '/blog' },
+        { label: 'Portfolio Home', href: '/' },
+        ...post.internalLinks,
       ],
     },
   };
@@ -263,6 +392,7 @@ const sujalOsRoute: SeoRouteEntry = {
     ],
     links: [
       { label: '← Return to Editorial Portfolio', href: '/' },
+      { label: 'Engineering Notes (/blog)', href: '/blog' },
       ...projects.map((p) => ({
         label: `${p.title} Case Study`,
         href: `/projects/${p.slug}`,
@@ -271,7 +401,13 @@ const sujalOsRoute: SeoRouteEntry = {
   },
 };
 
-export const seoRoutes: SeoRouteEntry[] = [homeRoute, ...projectRoutes, sujalOsRoute];
+export const seoRoutes: SeoRouteEntry[] = [
+  homeRoute,
+  blogIndexRoute,
+  ...blogPostRoutes,
+  ...projectRoutes,
+  sujalOsRoute,
+];
 
 export function getSeoRoute(path: string): SeoRouteEntry {
   const normalized = path === '/' ? '/' : path.replace(/\/+$/, '');

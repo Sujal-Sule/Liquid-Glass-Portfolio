@@ -145,6 +145,12 @@ HACKATHONS & COMPETITIVE ACHIEVEMENTS:
 - Gemini Live Agent Challenge (Google Cloud, 2026): Dynamic Storytelling — EchoBook
 - Odoo Hackathon 2025 (Gandhinagar, Gujarat, 2025): Top 200 Nationwide — SkillSwap (v1.0)
 - HACKATRON (IIITM Gwalior, Infotsav '25, 2025): Preventive Health AI — AAROGYA AI
+
+PUBLISHED TECHNICAL ARTICLES (https://sujalsule.in/blog):
+- Optical Liquid Glass in React: True Edge Refraction with SVG feDisplacementMap (https://sujalsule.in/blog/optical-liquid-glass-svg-fedisplacementmap-react) — Covers canvas SDF bevel normal maps, chromatic SVG refraction, and plus-lighter specular rims.
+- Three.js WebGPU & TSL Shaders in Production with Automatic WebGL 2 Fallback (https://sujalsule.in/blog/threejs-webgpu-tsl-shaders-webgl2-fallback) — Covers WebGPURenderer init, TSL node shaders, adaptive FPS tiering, and curved SDF borders.
+- Building a Real-Time Voice AI App with Gemini Live API, FastAPI & WebSockets (https://sujalsule.in/blog/gemini-live-api-fastapi-websockets-voice-agent) — Covers EchoBook's full-duplex async WebSockets, interruption queues, and latency budgeting.
+- Static HTML Pre-Rendering for React 19 & Vite SEO Without Next.js or Puppeteer (https://sujalsule.in/blog/prerender-react-vite-seo-without-nextjs) — Covers esbuild post-build HTML injection, JSON-LD, Vercel cleanUrls, and automated sitemap/RSS generation.
 `.trim();
 
 interface GitHubCache {

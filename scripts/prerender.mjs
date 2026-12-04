@@ -10,7 +10,7 @@ if (!fs.existsSync(templatePath)) {
   throw new Error('dist/index.html not found. Run vite build before prerender.');
 }
 
-const bundled = buildSync({
+const bundledRoutes = buildSync({
   entryPoints: [path.join(rootDir, 'src/data/seoRoutes.ts')],
   bundle: true,
   platform: 'node',
@@ -18,9 +18,25 @@ const bundled = buildSync({
   write: false,
 });
 
-const moduleCode = bundled.outputFiles[0].text;
-const moduleUrl = `data:text/javascript;base64,${Buffer.from(moduleCode, 'utf8').toString('base64')}`;
-const { seoRoutes, DEFAULT_OG_IMAGE, SITE_LASTMOD } = await import(moduleUrl);
+const routesUrl = `data:text/javascript;base64,${Buffer.from(
+  bundledRoutes.outputFiles[0].text,
+  'utf8',
+).toString('base64')}`;
+const { seoRoutes, BASE_URL, DEFAULT_OG_IMAGE, SITE_LASTMOD } = await import(routesUrl);
+
+const bundledPosts = buildSync({
+  entryPoints: [path.join(rootDir, 'src/data/blogPosts.ts')],
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  write: false,
+});
+
+const postsUrl = `data:text/javascript;base64,${Buffer.from(
+  bundledPosts.outputFiles[0].text,
+  'utf8',
+).toString('base64')}`;
+const { blogPosts } = await import(postsUrl);
 
 const baseHtml = fs.readFileSync(templatePath, 'utf8');
 
@@ -45,7 +61,57 @@ function replaceTag(html, regex, replacement) {
   return regex.test(html) ? html.replace(regex, replacement) : html;
 }
 
+function renderBlogArticleMarkup(post) {
+  const sectionsHtml = post.sections
+    .map((section) => {
+      const paragraphs = section.paragraphs
+        .map((p) => `<p style="color:#e2e8f0;margin:0 0 16px;">${escapeHtml(p)}</p>`)
+        .join('\n          ');
+
+      const callout = section.callout
+        ? `\n          <aside style="border-left:3px solid #14b8a6;padding:12px 16px;margin:20px 0;background:#0d1f21;color:#cbd5e1;">${escapeHtml(section.callout)}</aside>`
+        : '';
+
+      const code = section.code
+        ? `\n          <figure style="margin:20px 0;background:#0b0d13;border:1px solid #222733;border-radius:12px;padding:16px;overflow-x:auto;"><figcaption style="font-size:12px;color:#94a3b8;margin-bottom:8px;">${escapeHtml(section.code.filename)} (${escapeHtml(section.code.lang)})</figcaption><pre style="margin:0;font-family:monospace;font-size:13px;color:#e2e8f0;"><code>${escapeHtml(section.code.snippet)}</code></pre></figure>`
+        : '';
+
+      return `
+        <section id="${escapeAttr(section.id)}" style="margin-bottom:36px;">
+          <h2 style="font-size:24px;color:#ffffff;margin:0 0 14px;font-style:italic;">${escapeHtml(section.heading)}</h2>
+          ${paragraphs}${callout}${code}
+        </section>`;
+    })
+    .join('\n');
+
+  const navLinks = [
+    `<a href="/blog" style="color:#99f6e4;margin-right:16px;text-decoration:none;">← All Engineering Notes</a>`,
+    `<a href="/" style="color:#99f6e4;margin-right:16px;text-decoration:none;">Portfolio Home</a>`,
+    ...post.internalLinks.map(
+      (link) =>
+        `<a href="${escapeAttr(link.href)}" style="color:#99f6e4;margin-right:16px;text-decoration:none;">${escapeHtml(link.label)}</a>`,
+    ),
+  ].join('\n          ');
+
+  return `
+      <main style="min-height:100vh;background:#050507;color:#f8fafc;padding:64px 24px;font-family:system-ui,-apple-system,sans-serif;max-width:820px;margin:0 auto;line-height:1.75;">
+        <article>
+          <p style="font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:#99f6e4;margin-bottom:12px;">${escapeHtml(post.category)} · ${escapeHtml(post.readTime)} · ${escapeHtml(post.publishedAt.slice(0, 10))}</p>
+          <h1 style="font-size:clamp(2.1rem,4vw,3.3rem);margin:0 0 18px;font-style:italic;color:#ffffff;line-height:1.08;">${escapeHtml(post.title)}</h1>
+          <p style="font-size:18px;color:#cbd5e1;margin:0 0 32px;">${escapeHtml(post.description)}</p>
+          ${sectionsHtml}
+          <nav aria-label="Article links" style="padding-top:24px;border-top:1px solid rgba(255,255,255,0.12);line-height:2;">
+            ${navLinks}
+          </nav>
+        </article>
+      </main>`;
+}
+
 function renderFallbackMarkup(route) {
+  if (route.blogPost) {
+    return renderBlogArticleMarkup(route.blogPost);
+  }
+
   const { fallback } = route;
   const stackItems = fallback.techStack
     .map((item) => `<li>${escapeHtml(item)}</li>`)
@@ -214,3 +280,36 @@ ${sitemapUrls}
 fs.writeFileSync(path.join(rootDir, 'public/sitemap.xml'), sitemapXml, 'utf8');
 fs.writeFileSync(path.join(distDir, 'sitemap.xml'), sitemapXml, 'utf8');
 console.log(`[prerender] Generated public/sitemap.xml & dist/sitemap.xml (${seoRoutes.length} routes)`);
+
+const rssItems = blogPosts
+  .map((post) => {
+    const postUrl = `${BASE_URL}/blog/${post.slug}`;
+    const pubDate = new Date(post.publishedAt).toUTCString();
+    return `  <item>
+    <title>${escapeHtml(post.title)}</title>
+    <link>${escapeHtml(postUrl)}</link>
+    <guid isPermaLink="true">${escapeHtml(postUrl)}</guid>
+    <description>${escapeHtml(post.description)}</description>
+    <category>${escapeHtml(post.category)}</category>
+    <pubDate>${pubDate}</pubDate>
+  </item>`;
+  })
+  .join('\n');
+
+const rssXml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Sujal Sule — Engineering Notes</title>
+    <link>${BASE_URL}/blog</link>
+    <description>Technical deep dives on WebGPU/TSL shaders, SVG optical refraction, Gemini Live WebSocket AI systems, and React + Vite architecture.</description>
+    <language>en-us</language>
+    <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
+    <atom:link href="${BASE_URL}/rss.xml" rel="self" type="application/rss+xml" />
+${rssItems}
+  </channel>
+</rss>
+`;
+
+fs.writeFileSync(path.join(rootDir, 'public/rss.xml'), rssXml, 'utf8');
+fs.writeFileSync(path.join(distDir, 'rss.xml'), rssXml, 'utf8');
+console.log(`[prerender] Generated public/rss.xml & dist/rss.xml (${blogPosts.length} items)`);
