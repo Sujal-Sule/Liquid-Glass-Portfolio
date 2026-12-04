@@ -18,6 +18,7 @@ import EditorialHeading from '../components/EditorialHeading';
 import TelemetryScramble from '../components/TelemetryScramble';
 import CommandTrigger from '../components/CommandTrigger';
 import SoundToggle from '../components/SoundToggle';
+import SujalOSAgentConsole from '../components/SujalOSAgentConsole';
 import { useRouteTransition } from '../context/RouteTransitionContext';
 import { useCaseStudy } from '../context/CaseStudyContext';
 import { useCommandPalette } from '../context/CommandPaletteContext';
@@ -265,6 +266,8 @@ export default function SujalOSPage() {
             ))}
           </div>
         </div>
+
+        <SujalOSAgentConsole />
 
         <LiquidGlass shape="rounded" interactive={false} className="rounded-3xl p-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

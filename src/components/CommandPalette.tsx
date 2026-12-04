@@ -11,6 +11,7 @@ import {
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
+  ArrowLeft,
   ArrowUpRight,
   Check,
   Code2,
@@ -24,7 +25,6 @@ import {
   RotateCcw,
   Search,
   SlidersHorizontal,
-  Sparkles,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -35,6 +35,15 @@ import { useCaseStudy } from '../context/CaseStudyContext';
 import { useSound } from '../context/SoundContext';
 import { useRouteTransition } from '../context/RouteTransitionContext';
 import { usePerformance, type PerformanceMode } from '../context/PerformanceContext';
+import AgentReplyText from './AgentReplyText';
+import SujalAIGlyph from './SujalAIGlyph';
+import {
+  describeAgentAction,
+  executeAgentActions,
+  type ExecutedActionChip,
+} from '../lib/executeAgentActions';
+import type { PortfolioAgentReplyBody } from '../../api/_lib/portfolioAgent';
+import type { SujalProjectSlug } from '../../api/_lib/sujalKnowledge';
 
 const EMAIL = 'sujalsule31@gmail.com';
 const LINKEDIN_URL = 'https://www.linkedin.com/in/sujal-sule/';
@@ -42,6 +51,7 @@ const GITHUB_URL = 'https://github.com/Sujal-Sule';
 const RESUME_URL = import.meta.env.VITE_RESUME_URL || '/Sujal_Sule_Resume.pdf';
 
 const LISTBOX_ID = 'command-palette-listbox';
+const ASK_AI_OPTION_ID = 'ask-sujal-ai-live';
 
 type CommandCategory =
   | 'Recruiter Fast-Track'
@@ -51,7 +61,7 @@ type CommandCategory =
 
 interface CommandItem {
   id: string;
-  category: CommandCategory;
+  category: CommandCategory | 'Ask AI';
   label: string;
   subtitle: string;
   badge: string;
@@ -67,6 +77,41 @@ const CATEGORY_ORDER: CommandCategory[] = [
   'Navigate Sections',
   'Projects & Case Studies',
   'Studio Controls',
+];
+
+interface StarterChip {
+  id: string;
+  label: string;
+  prompt?: string;
+  kind: 'prompt' | 'jd_mode';
+}
+
+const AI_LOADING_PHASES = ['PARSING INTENT', 'ROUTING CONTEXT', 'DISPATCHING'] as const;
+
+const AI_STARTER_CHIPS: StarterChip[] = [
+  {
+    id: 'summary',
+    label: '30s recruiter summary',
+    prompt: 'Give a crisp 30-second recruiter summary of Sujal Sule, key shipped projects, and availability.',
+    kind: 'prompt',
+  },
+  {
+    id: 'ai-projects',
+    label: 'Show real-time AI projects',
+    prompt: "Show Sujal's real-time AI and WebSocket projects and open the strongest one.",
+    kind: 'prompt',
+  },
+  {
+    id: 'github-live',
+    label: 'Live GitHub activity',
+    prompt: "Check Sujal's live GitHub repositories and recent commit activity.",
+    kind: 'prompt',
+  },
+  {
+    id: 'jd-match',
+    label: 'Match a role / JD',
+    kind: 'jd_mode',
+  },
 ];
 
 function scoreCommand(item: CommandItem, query: string): number {
@@ -106,8 +151,15 @@ function scoreCommand(item: CommandItem, query: string): number {
 export default function CommandPalette() {
   const { isOpen, closePalette } = useCommandPalette();
   const { openCaseStudy, clearCaseStudy, activeCaseStudy } = useCaseStudy();
-  const { isSoundEnabled, toggleSound, playGlassClick, playDetentTick, playSuccessChime } =
-    useSound();
+  const {
+    isAmbientPlaying,
+    toggleAmbient,
+    isSfxEnabled,
+    toggleSfx,
+    playGlassClick,
+    playDetentTick,
+    playSuccessChime,
+  } = useSound();
   const { navigateWithRipple } = useRouteTransition();
   const { tier, mode, isAuto, setManualTier } = usePerformance();
   const navigate = useNavigate();
@@ -118,6 +170,16 @@ export default function CommandPalette() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [copiedEmail, setCopiedEmail] = useState(false);
 
+  const [aiMode, setAiMode] = useState<'default' | 'jd_match'>('default');
+  const [aiStatus, setAiStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [aiReply, setAiReply] = useState('');
+  const [aiUsedLiveGitHub, setAiUsedLiveGitHub] = useState(false);
+  const [aiActionChips, setAiActionChips] = useState<ExecutedActionChip[]>([]);
+  const [aiSuggestions, setAiSuggestions] = useState<string[]>([]);
+  const [aiError, setAiError] = useState('');
+  const [loadingPhaseIndex, setLoadingPhaseIndex] = useState(0);
+
   const scrimRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -125,22 +187,37 @@ export default function CommandPalette() {
   const rowRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const copyTimerRef = useRef<number | null>(null);
   const scrollJumpTimerRef = useRef<number | null>(null);
+  const aiAbortRef = useRef<AbortController | null>(null);
   const wasOpenRef = useRef(false);
+
+  useEffect(() => {
+    if (aiStatus !== 'loading') {
+      setLoadingPhaseIndex(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setLoadingPhaseIndex((prev) => (prev + 1) % AI_LOADING_PHASES.length);
+    }, 620);
+    return () => window.clearInterval(timer);
+  }, [aiStatus]);
 
   useEffect(() => {
     return () => {
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
       if (scrollJumpTimerRef.current !== null) window.clearTimeout(scrollJumpTimerRef.current);
+      aiAbortRef.current?.abort();
     };
   }, []);
 
   const navigateSection = useCallback(
-    (target: string, onArrival?: () => void) => {
+    (target: string, onArrival?: () => void, shouldClose = true) => {
       const needsClearStudy = Boolean(activeCaseStudy);
       if (needsClearStudy) {
         clearCaseStudy();
       }
-      closePalette({ restoreFocus: false });
+      if (shouldClose) {
+        closePalette({ restoreFocus: false });
+      }
 
       const dispatchJump = () => {
         window.dispatchEvent(
@@ -162,37 +239,43 @@ export default function CommandPalette() {
     [activeCaseStudy, clearCaseStudy, closePalette, navigate, pathname],
   );
 
-  const handleResumeDownload = useCallback(() => {
-    playGlassClick();
-    closePalette();
-    const link = document.createElement('a');
-    link.href = RESUME_URL;
-    link.download = 'Sujal_Sule_Resume.pdf';
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-  }, [closePalette, playGlassClick]);
+  const triggerResumeDownload = useCallback(
+    (shouldClose = true) => {
+      playGlassClick();
+      if (shouldClose) closePalette();
+      const link = document.createElement('a');
+      link.href = RESUME_URL;
+      link.download = 'Sujal_Sule_Resume.pdf';
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    },
+    [closePalette, playGlassClick],
+  );
 
-  const handleCopyEmail = useCallback(() => {
-    const applyCopied = () => {
-      setCopiedEmail(true);
-      window.dispatchEvent(new CustomEvent('sujal:email-copied'));
-      playSuccessChime();
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = window.setTimeout(() => {
-        setCopiedEmail(false);
-        closePalette();
-      }, 1200);
-    };
+  const triggerCopyEmail = useCallback(
+    (shouldClose = true) => {
+      const applyCopied = () => {
+        setCopiedEmail(true);
+        window.dispatchEvent(new CustomEvent('sujal:email-copied'));
+        playSuccessChime();
+        if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = window.setTimeout(() => {
+          setCopiedEmail(false);
+          if (shouldClose) closePalette();
+        }, 1200);
+      };
 
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(EMAIL).then(applyCopied, applyCopied);
-    } else {
-      applyCopied();
-    }
-  }, [closePalette, playSuccessChime]);
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(EMAIL).then(applyCopied, applyCopied);
+      } else {
+        applyCopied();
+      }
+    },
+    [closePalette, playSuccessChime],
+  );
 
   const handleOpenExternal = useCallback(
     (url: string) => {
@@ -245,6 +328,143 @@ export default function CommandPalette() {
     window.location.assign('/?intro=1');
   }, [closePalette, playGlassClick]);
 
+  const resetAiState = useCallback(() => {
+    aiAbortRef.current?.abort();
+    setAiStatus('idle');
+    setAiPrompt('');
+    setAiReply('');
+    setAiUsedLiveGitHub(false);
+    setAiActionChips([]);
+    setAiSuggestions([]);
+    setAiError('');
+    setAiMode('default');
+    requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
+  }, []);
+
+  const askSujalAi = useCallback(
+    async (rawPrompt: string, explicitMode?: 'default' | 'jd_match') => {
+      const prompt = rawPrompt.trim();
+      if (!prompt) return;
+
+      playGlassClick();
+      aiAbortRef.current?.abort();
+
+      const controller = new AbortController();
+      aiAbortRef.current = controller;
+
+      setAiPrompt(prompt);
+      setAiStatus('loading');
+      setAiError('');
+      setAiActionChips([]);
+      setAiSuggestions([]);
+      setAiUsedLiveGitHub(false);
+
+      try {
+        const res = await fetch('/api/agent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            message: prompt,
+            mode: explicitMode ?? aiMode,
+          }),
+        });
+
+        const data = (await res.json()) as PortfolioAgentReplyBody & { error?: string };
+        if (!res.ok) {
+          throw new Error(data.error || 'Unable to process AI request.');
+        }
+
+        if (controller.signal.aborted) return;
+
+        const actions = Array.isArray(data.actions) ? data.actions : [];
+        const hasImmediateNavAction = actions.some(
+          (a) =>
+            a.type === 'open_project_case_study' ||
+            a.type === 'navigate_to_section' ||
+            a.type === 'switch_portfolio_mode' ||
+            a.type === 'prefill_contact_form' ||
+            a.type === 'download_resume',
+        );
+
+        const runClientHandlers = {
+          navigateToSection: (domId: string, onArrival?: () => void) =>
+            navigateSection(domId, onArrival, true),
+          openProjectCaseStudy: (slug: SujalProjectSlug) => handleProjectSelect(slug),
+          downloadResume: () => triggerResumeDownload(false),
+          copyEmail: () => triggerCopyEmail(false),
+          switchPortfolioMode: (target: 'sujal_os' | 'editorial') => {
+            closePalette({ restoreFocus: false });
+            navigateWithRipple(target === 'sujal_os' ? '/sujalOS-spatial-command-deck' : '/');
+          },
+          toggleSound: () => {
+            void toggleAmbient();
+          },
+          setPerformanceTier: (nextMode: PerformanceMode) => setManualTier(nextMode),
+          playSuccessChime,
+        };
+
+        if (actions.length > 0 && hasImmediateNavAction) {
+          const primaryAction =
+            actions.find(
+              (a) =>
+                a.type === 'open_project_case_study' ||
+                a.type === 'switch_portfolio_mode' ||
+                a.type === 'prefill_contact_form' ||
+                a.type === 'navigate_to_section' ||
+                a.type === 'download_resume',
+            ) ?? actions[0];
+
+          const toastLabel = describeAgentAction(primaryAction).replace(/^[↗◈⬇✓♪⚙]\s*/, '');
+
+          setAiStatus('idle');
+          setQuery('');
+          setAiMode('default');
+          closePalette({ restoreFocus: false });
+
+          requestAnimationFrame(() => {
+            executeAgentActions(actions, runClientHandlers);
+            playSuccessChime();
+            window.dispatchEvent(
+              new CustomEvent('sujal:agent-toast', {
+                detail: { message: toastLabel },
+              }),
+            );
+          });
+          return;
+        }
+
+        setAiReply(data.reply);
+        setAiUsedLiveGitHub(Boolean(data.usedLiveGitHub));
+        setAiSuggestions(Array.isArray(data.suggestions) ? data.suggestions.slice(0, 2) : []);
+        setAiStatus('ready');
+        playSuccessChime();
+
+        if (actions.length > 0) {
+          const chips = executeAgentActions(actions, runClientHandlers);
+          setAiActionChips(chips);
+        }
+      } catch (err: unknown) {
+        if ((err as { name?: string }).name === 'AbortError') return;
+        setAiStatus('error');
+        setAiError((err as Error).message || 'AI request failed. Please try again.');
+      }
+    },
+    [
+      aiMode,
+      closePalette,
+      handleProjectSelect,
+      navigateSection,
+      navigateWithRipple,
+      playGlassClick,
+      playSuccessChime,
+      setManualTier,
+      toggleAmbient,
+      triggerCopyEmail,
+      triggerResumeDownload,
+    ],
+  );
+
   const registry = useMemo<CommandItem[]>(() => {
     const fastTrack: CommandItem[] = [
       {
@@ -255,7 +475,7 @@ export default function CommandPalette() {
         badge: 'PDF',
         keywords: ['resume', 'cv', 'pdf', 'download', 'hire', 'recruiter', 'biodata'],
         icon: <FileDown className="w-4 h-4" />,
-        run: handleResumeDownload,
+        run: () => triggerResumeDownload(true),
       },
       {
         id: 'copy-email',
@@ -266,7 +486,7 @@ export default function CommandPalette() {
         isSuccessBadge: copiedEmail,
         keywords: ['email', 'mail', 'gmail', 'contact', 'copy', 'sujalsule31'],
         icon: copiedEmail ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />,
-        run: handleCopyEmail,
+        run: () => triggerCopyEmail(true),
       },
       {
         id: 'open-linkedin',
@@ -418,20 +638,42 @@ export default function CommandPalette() {
           : ['os', 'spatial', 'mode', 'deck', '3d', 'sujalos'],
         icon: <Layers className="w-4 h-4 text-[#99F6E4]" />,
         run: () => {
+          closePalette({ restoreFocus: false });
           navigateWithRipple(isSpatialDeck ? '/' : '/sujalOS-spatial-command-deck');
         },
       },
       {
-        id: 'toggle-sound',
+        id: 'toggle-ambient',
         category: 'Studio Controls',
-        label: 'Toggle Studio Sound',
-        subtitle: 'Procedural Web Audio micro-soundscape',
-        badge: isSoundEnabled ? 'ON' : 'OFF',
-        isStatusActive: isSoundEnabled,
-        keywords: ['sound', 'audio', 'mute', 'unmute', 'sfx', 'volume'],
-        icon: isSoundEnabled ? <Volume2 className="w-4 h-4 text-[#99F6E4]" /> : <VolumeX className="w-4 h-4" />,
+        label: 'Toggle Ambient Soundtrack',
+        subtitle: 'Obsidian generative background score / audio loop',
+        badge: isAmbientPlaying ? 'ON' : 'OFF',
+        isStatusActive: isAmbientPlaying,
+        keywords: ['music', 'song', 'ambient', 'bg', 'bgm', 'soundtrack'],
+        icon: isAmbientPlaying ? (
+          <Volume2 className="w-4 h-4 text-[#99F6E4]" />
+        ) : (
+          <VolumeX className="w-4 h-4" />
+        ),
         run: () => {
-          void toggleSound();
+          void toggleAmbient();
+        },
+      },
+      {
+        id: 'toggle-sfx',
+        category: 'Studio Controls',
+        label: 'Toggle UI Micro-SFX',
+        subtitle: 'Hover ticks, glass clicks, and confirmation chimes',
+        badge: isSfxEnabled ? 'ON' : 'OFF',
+        isStatusActive: isSfxEnabled,
+        keywords: ['sfx', 'click', 'hover', 'effects', 'mute'],
+        icon: isSfxEnabled ? (
+          <Volume2 className="w-4 h-4 text-[#99F6E4]" />
+        ) : (
+          <VolumeX className="w-4 h-4" />
+        ),
+        run: () => {
+          toggleSfx();
         },
       },
       {
@@ -464,15 +706,15 @@ export default function CommandPalette() {
 
     return [...fastTrack, ...sections, ...projectItems, ...studioControls];
   }, [
+    closePalette,
     copiedEmail,
-    handleCopyEmail,
     handleJumpContactForm,
     handleOpenExternal,
     handleProjectSelect,
     handleReplayIntro,
-    handleResumeDownload,
     isAuto,
-    isSoundEnabled,
+    isAmbientPlaying,
+    isSfxEnabled,
     mode,
     navigateSection,
     navigateWithRipple,
@@ -480,32 +722,72 @@ export default function CommandPalette() {
     playGlassClick,
     setManualTier,
     tier,
-    toggleSound,
+    toggleAmbient,
+    toggleSfx,
+    triggerCopyEmail,
+    triggerResumeDownload,
   ]);
 
-  const filteredItems = useMemo(() => {
-    const q = query.trim();
-    if (!q) return registry;
+  const trimmedQuery = query.trim();
+
+  const localMatches = useMemo(() => {
+    if (!trimmedQuery) return registry;
     return registry
-      .map((item) => ({ item, score: scoreCommand(item, q) }))
+      .map((item) => ({ item, score: scoreCommand(item, trimmedQuery) }))
       .filter((entry) => entry.score > 0)
       .sort((a, b) => b.score - a.score)
       .map((entry) => entry.item);
-  }, [registry, query]);
+  }, [registry, trimmedQuery]);
+
+  const askAiOption: CommandItem | null = useMemo(() => {
+    if (!trimmedQuery) return null;
+    return {
+      id: ASK_AI_OPTION_ID,
+      category: 'Ask AI',
+      label: `Ask Sujal AI: "${trimmedQuery}"`,
+      subtitle:
+        aiMode === 'jd_match'
+          ? 'Analyze role requirements against Sujal’s stack & projects'
+          : 'Grounded Gemini answer · Live GitHub & instant site actions',
+      badge: 'AI',
+      isStatusActive: true,
+      keywords: [],
+      icon: <SujalAIGlyph size={15} className="text-[#99F6E4]" />,
+      run: () => {
+        void askSujalAi(trimmedQuery);
+      },
+    };
+  }, [aiMode, askSujalAi, trimmedQuery]);
+
+  const filteredItems = useMemo(() => {
+    if (!trimmedQuery) return localMatches;
+    if (aiMode === 'jd_match') {
+      return askAiOption ? [askAiOption] : [];
+    }
+    if (!askAiOption) return localMatches;
+    return localMatches.length === 0 ? [askAiOption] : [...localMatches, askAiOption];
+  }, [aiMode, askAiOption, localMatches, trimmedQuery]);
 
   const groupedItems = useMemo(() => {
-    if (query.trim()) {
-      return [{ category: 'Matches' as const, items: filteredItems }];
+    if (trimmedQuery) {
+      const groups: Array<{ category: string; items: CommandItem[] }> = [];
+      if (localMatches.length > 0 && aiMode !== 'jd_match') {
+        groups.push({ category: 'Matches', items: localMatches });
+      }
+      if (askAiOption) {
+        groups.push({ category: 'Sujal AI Assistant', items: [askAiOption] });
+      }
+      return groups;
     }
     return CATEGORY_ORDER.map((category) => ({
       category,
-      items: filteredItems.filter((item) => item.category === category),
+      items: localMatches.filter((item) => item.category === category),
     })).filter((group) => group.items.length > 0);
-  }, [filteredItems, query]);
+  }, [aiMode, askAiOption, localMatches, trimmedQuery]);
 
   useEffect(() => {
     setActiveIndex(0);
-  }, [query]);
+  }, [query, aiMode]);
 
   useEffect(() => {
     if (activeIndex >= filteredItems.length && filteredItems.length > 0) {
@@ -525,7 +807,12 @@ export default function CommandPalette() {
       setQuery('');
       setActiveIndex(0);
       setCopiedEmail(false);
+      setAiStatus('idle');
+      setAiMode('default');
+      setAiError('');
       setShouldRender(true);
+    } else {
+      aiAbortRef.current?.abort();
     }
   }, [isOpen]);
 
@@ -618,6 +905,14 @@ export default function CommandPalette() {
       return;
     }
 
+    if (aiStatus !== 'idle') {
+      if (event.key === 'Enter' && document.activeElement === inputRef.current && trimmedQuery) {
+        event.preventDefault();
+        void askSujalAi(trimmedQuery);
+      }
+      return;
+    }
+
     if (filteredItems.length === 0) return;
 
     if (event.key === 'ArrowDown') {
@@ -659,15 +954,19 @@ export default function CommandPalette() {
 
   const activeItem = filteredItems[activeIndex];
   const activeDescendantId = activeItem ? `cmd-option-${activeItem.id}` : undefined;
+  const inputPlaceholder =
+    aiMode === 'jd_match'
+      ? 'Paste role or stack (e.g., Next.js + FastAPI + AI)...'
+      : 'Ask AI about Sujal, paste a role, or search commands...';
 
   return createPortal(
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Recruiter Fast-Track Command Palette"
+      aria-label="Sujal AI & Recruiter Fast-Track Command Palette"
       data-command-palette={isOpen ? 'open' : 'closing'}
       onKeyDown={handleDialogKeyDown}
-      className="fixed inset-0 z-[110] flex items-start justify-center pt-[12vh] sm:pt-[14vh] px-4"
+      className="fixed inset-0 z-[110] flex items-start justify-center pt-[10vh] sm:pt-[12vh] px-4"
     >
       <div
         ref={scrimRef}
@@ -683,10 +982,18 @@ export default function CommandPalette() {
 
       <div
         ref={panelRef}
-        className="command-palette-panel relative z-10 w-[92vw] max-w-[620px] rounded-[24px] opacity-0 will-change-transform flex flex-col"
+        className="command-palette-panel relative z-10 w-[92vw] max-w-[650px] rounded-[24px] opacity-0 will-change-transform flex flex-col"
       >
-        <div className="flex items-center gap-3 px-4 sm:px-5 py-3.5 border-b border-white/[0.08]">
-          <Search className="w-4 h-4 text-white/45 shrink-0" />
+        <div className="relative flex items-center gap-3 px-4 sm:px-5 py-3.5 border-b border-white/[0.08]">
+          {aiMode === 'jd_match' || aiStatus === 'loading' ? (
+            <SujalAIGlyph
+              size={16}
+              animated={aiStatus === 'loading'}
+              className="text-[#99F6E4] shrink-0"
+            />
+          ) : (
+            <Search className="w-4 h-4 text-white/45 shrink-0" />
+          )}
           <input
             ref={inputRef}
             type="text"
@@ -695,18 +1002,25 @@ export default function CommandPalette() {
             aria-controls={LISTBOX_ID}
             aria-activedescendant={activeDescendantId}
             aria-autocomplete="list"
-            aria-label="Search commands, projects, and recruiter actions"
-            placeholder="Search resume, email, projects, or stack..."
+            aria-label="Ask Sujal AI or search commands"
+            placeholder={inputPlaceholder}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="flex-1 bg-transparent text-sm sm:text-[15px] text-white placeholder-white/35 font-body focus:outline-none border-0"
+            onChange={(e) => {
+              setQuery(e.target.value);
+              if (aiStatus !== 'idle') {
+                setAiStatus('idle');
+              }
+            }}
+            className="flex-1 bg-transparent text-sm sm:text-[15px] text-white placeholder-white/35 font-body focus:outline-none border-0 [color-scheme:dark]"
           />
-          <span
-            style={{ fontVariantNumeric: 'tabular-nums' }}
-            className="text-[10px] font-mono text-white/40 uppercase tracking-[0.16em] shrink-0"
-          >
-            {filteredItems.length} {filteredItems.length === 1 ? 'result' : 'results'}
-          </span>
+          {aiStatus === 'idle' && (
+            <span
+              style={{ fontVariantNumeric: 'tabular-nums' }}
+              className="hidden sm:inline text-[10px] font-mono text-white/40 uppercase tracking-[0.16em] shrink-0"
+            >
+              {filteredItems.length} {filteredItems.length === 1 ? 'result' : 'results'}
+            </span>
+          )}
           <button
             ref={escapeBtnRef}
             type="button"
@@ -715,28 +1029,179 @@ export default function CommandPalette() {
           >
             ESC
           </button>
+
+          {aiStatus === 'loading' && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-0 inset-x-0 h-[1.5px] overflow-hidden"
+            >
+              <div
+                className="sujal-scanner-beam h-full w-2/5"
+                style={{
+                  background:
+                    'linear-gradient(90deg, transparent, rgba(255,255,255,0.75), #14B8A6, transparent)',
+                }}
+              />
+            </div>
+          )}
         </div>
+
+        {!trimmedQuery && aiStatus === 'idle' && (
+          <div className="px-3.5 sm:px-4 py-2.5 border-b border-white/[0.06] flex flex-wrap items-center gap-1.5">
+            {AI_STARTER_CHIPS.map((chip) => {
+              const isSelectedJd = chip.kind === 'jd_mode' && aiMode === 'jd_match';
+              return (
+                <button
+                  key={chip.id}
+                  type="button"
+                  onClick={() => {
+                    playGlassClick();
+                    if (chip.kind === 'jd_mode') {
+                      setAiMode((prev) => (prev === 'jd_match' ? 'default' : 'jd_match'));
+                      requestAnimationFrame(() =>
+                        inputRef.current?.focus({ preventScroll: true }),
+                      );
+                    } else if (chip.prompt) {
+                      setQuery(chip.prompt);
+                      void askSujalAi(chip.prompt, 'default');
+                    }
+                  }}
+                  className={`rounded-full px-3 py-1 text-[11px] font-body transition-all cursor-pointer border inline-flex items-center gap-1.5 ${
+                    isSelectedJd
+                      ? 'border-[#14B8A6]/50 bg-[#14B8A6]/15 text-[#99F6E4]'
+                      : 'border-white/[0.1] bg-white/[0.03] hover:bg-white/[0.08] hover:border-white/[0.2] text-white/80 hover:text-white'
+                  }`}
+                >
+                  <SujalAIGlyph size={11} className="text-[#99F6E4]" />
+                  <span>{chip.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div
           id={LISTBOX_ID}
           role="listbox"
-          aria-label="Command actions"
+          aria-label="Command actions and AI responses"
           data-lenis-prevent=""
-          className="max-h-[52vh] overflow-y-auto overscroll-contain px-2.5 py-2.5 space-y-3"
+          className="max-h-[54vh] overflow-y-auto overscroll-contain px-3 py-3 space-y-3"
         >
-          {filteredItems.length === 0 ? (
-            <div className="py-12 px-4 text-center flex flex-col items-center gap-2">
-              <Sparkles className="w-5 h-5 text-white/25" />
-              <p className="text-sm text-white/60 font-body">
-                No matching actions for &ldquo;{query}&rdquo;
-              </p>
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                className="mt-1 text-xs font-mono uppercase tracking-[0.18em] text-[#99F6E4] hover:text-white transition-colors cursor-pointer"
-              >
-                Reset search
-              </button>
+          {aiStatus === 'loading' ? (
+            <div className="px-5 py-5 space-y-3.5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <SujalAIGlyph size={18} animated className="text-[#99F6E4]" />
+                  <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-white/75">
+                    {AI_LOADING_PHASES[loadingPhaseIndex]}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-[0.14em] text-white/35">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span>GEMINI / LIVE</span>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <div className="relative h-2 w-3/4 rounded-full bg-white/[0.04] overflow-hidden">
+                  <div
+                    className="sujal-scanner-beam h-full w-1/2"
+                    style={{
+                      background:
+                        'linear-gradient(90deg, transparent, rgba(255,255,255,0.09), transparent)',
+                    }}
+                  />
+                </div>
+                <div className="relative h-2 w-1/2 rounded-full bg-white/[0.04] overflow-hidden">
+                  <div
+                    className="sujal-scanner-beam h-full w-1/2"
+                    style={{
+                      background:
+                        'linear-gradient(90deg, transparent, rgba(20,184,166,0.12), transparent)',
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          ) : aiStatus === 'error' ? (
+            <div className="p-4 sm:p-5 rounded-2xl border border-red-400/25 bg-red-500/[0.05] space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-red-300">
+                  Sujal AI Notice
+                </span>
+                <button
+                  type="button"
+                  onClick={resetAiState}
+                  className="text-[11px] font-mono uppercase tracking-[0.14em] text-white/60 hover:text-white inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <ArrowLeft className="w-3 h-3" /> Back to Commands
+                </button>
+              </div>
+              <p className="text-sm text-red-200/90 font-body">{aiError}</p>
+            </div>
+          ) : aiStatus === 'ready' ? (
+            <div className="space-y-3.5 p-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#14B8A6]/35 bg-[#14B8A6]/10 px-2.5 py-0.5 text-[10px] font-mono uppercase tracking-[0.16em] text-[#99F6E4]">
+                    <SujalAIGlyph size={11} className="text-[#99F6E4]" />
+                    <span>Sujal AI</span>
+                  </span>
+                  {aiUsedLiveGitHub && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-400/10 px-2.5 py-0.5 text-[10px] font-mono uppercase tracking-[0.14em] text-emerald-300">
+                      LIVE GITHUB
+                    </span>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={resetAiState}
+                  className="text-[10.5px] font-mono uppercase tracking-[0.15em] text-white/55 hover:text-white inline-flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  <ArrowLeft className="w-3 h-3" /> Clear / Back to Commands
+                </button>
+              </div>
+
+              <div className="rounded-2xl border border-white/[0.1] bg-white/[0.025] p-4 sm:p-5 space-y-3">
+                <p className="text-[11px] font-mono text-white/40 truncate">
+                  Q: {aiPrompt}
+                </p>
+                <AgentReplyText text={aiReply} />
+              </div>
+
+              {aiActionChips.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {aiActionChips.map((chip) => (
+                    <span
+                      key={chip.id}
+                      className="inline-flex items-center rounded-full border border-[#14B8A6]/40 bg-[#14B8A6]/12 px-3 py-1 text-[11px] font-mono text-[#99F6E4]"
+                    >
+                      {chip.label}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {aiSuggestions.length > 0 && (
+                <div className="pt-1 flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-white/35">
+                    Follow up:
+                  </span>
+                  {aiSuggestions.map((suggestion) => (
+                    <button
+                      key={suggestion}
+                      type="button"
+                      onClick={() => {
+                        setQuery(suggestion);
+                        void askSujalAi(suggestion, 'default');
+                      }}
+                      className="rounded-full border border-white/[0.1] bg-white/[0.03] hover:bg-white/[0.08] px-3 py-1 text-[11px] font-body text-white/80 hover:text-white transition-colors cursor-pointer"
+                    >
+                      {suggestion}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           ) : (
             groupedItems.map((group) => (
@@ -814,9 +1279,9 @@ export default function CommandPalette() {
 
         <div className="px-4 sm:px-5 py-2.5 border-t border-white/[0.06] flex items-center justify-between text-[10px] font-mono tracking-[0.16em] uppercase text-white/35">
           <span style={{ fontVariantNumeric: 'tabular-nums' }}>
-            ↑↓ Navigate · ↵ Select · ESC Close
+            ↑↓ Navigate · ↵ Select / Ask AI · ESC Close
           </span>
-          <span className="hidden sm:inline text-white/25">SUJAL SULE // STUDIO</span>
+          <span className="hidden sm:inline text-white/25">SUJAL AI // STUDIO</span>
         </div>
       </div>
     </div>,
