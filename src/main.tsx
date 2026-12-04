@@ -57,3 +57,12 @@ createRoot(document.getElementById('root')!).render(
     <Analytics />
   </StrictMode>,
 );
+
+const win = window as Window & { __sujalBootFallbackTimer?: number };
+if (win.__sujalBootFallbackTimer !== undefined) {
+  window.clearTimeout(win.__sujalBootFallbackTimer);
+  delete win.__sujalBootFallbackTimer;
+}
+requestAnimationFrame(() => {
+  document.documentElement.classList.remove('js-boot');
+});

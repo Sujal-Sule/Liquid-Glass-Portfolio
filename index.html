@@ -3,6 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      html, body { background-color: #050507; }
+      html.js-boot [data-prerender-fallback="true"] { display: none !important; }
+    </style>
+    <script>
+      document.documentElement.classList.add('js-boot');
+      window.__sujalBootFallbackTimer = setTimeout(function () {
+        if (document.querySelector('[data-prerender-fallback="true"]')) {
+          document.documentElement.classList.remove('js-boot');
+        }
+      }, 3500);
+    </script>
     <title>Sujal Sule | MERN Stack Developer, Python & Full-Stack Engineer | India</title>
     
     <!-- Favicons & App Manifest -->

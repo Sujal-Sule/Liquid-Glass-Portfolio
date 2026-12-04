@@ -230,7 +230,7 @@ function buildRouteHtml(route) {
   html = replaceTag(
     html,
     /<div\s+id="root">[\s\S]*?<\/div>/i,
-    `<div id="root">${renderFallbackMarkup(route)}\n    </div>`,
+    `<div id="root"><div data-prerender-fallback="true">${renderFallbackMarkup(route)}\n      </div>\n    </div>`,
   );
 
   return html;
