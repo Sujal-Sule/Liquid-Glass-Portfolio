@@ -10,8 +10,19 @@ import {
 } from 'react';
 import { soundEngine } from '../lib/soundEngine';
 
+const SFX_STORAGE_KEY = 'sujal:audio:sfx';
+const VOLUME_STORAGE_KEY = 'sujal:audio:ambient-volume';
+
 interface SoundContextValue {
+  isAmbientPlaying: boolean;
+  toggleAmbient: () => Promise<void>;
+  ambientVolume: number;
+  setAmbientVolume: (v: number) => void;
+  isSfxEnabled: boolean;
+  toggleSfx: () => void;
   isSoundEnabled: boolean;
+  isEnabled: boolean;
+  isMuted: boolean;
   toggleSound: () => Promise<void>;
   playGlassHover: () => void;
   playGlassClick: () => void;
@@ -31,7 +42,15 @@ function isElementDisabled(el: HTMLElement): boolean {
 }
 
 const SoundContext = createContext<SoundContextValue>({
+  isAmbientPlaying: false,
+  toggleAmbient: async () => {},
+  ambientVolume: 0.22,
+  setAmbientVolume: () => {},
+  isSfxEnabled: true,
+  toggleSfx: () => {},
   isSoundEnabled: false,
+  isEnabled: true,
+  isMuted: false,
   toggleSound: async () => {},
   playGlassHover: () => {},
   playGlassClick: () => {},
@@ -46,33 +65,107 @@ export function useSound() {
 }
 
 export function SoundProvider({ children }: { children: ReactNode }) {
-  const [isSoundEnabled, setIsSoundEnabled] = useState(false);
-  const enabledRef = useRef(false);
+  const [isAmbientPlaying, setIsAmbientPlaying] = useState(false);
+  const [isSfxEnabled, setIsSfxEnabled] = useState(true);
+  const [ambientVolume, setAmbientVolumeState] = useState(0.22);
+
+  const ambientPlayingRef = useRef(false);
+  const sfxEnabledRef = useRef(true);
   const lastHoveredRef = useRef<HTMLElement | null>(null);
 
-  const toggleSound = useCallback(async () => {
-    if (enabledRef.current) {
-      enabledRef.current = false;
-      setIsSoundEnabled(false);
-      await soundEngine.disable();
+  useEffect(() => {
+    try {
+      const savedSfx = window.localStorage.getItem(SFX_STORAGE_KEY);
+      const initialSfx = savedSfx !== 'false';
+      setIsSfxEnabled(initialSfx);
+      sfxEnabledRef.current = initialSfx;
+      soundEngine.setSfxEnabled(initialSfx);
+
+      const savedVolRaw = window.localStorage.getItem(VOLUME_STORAGE_KEY);
+      if (savedVolRaw !== null) {
+        const parsed = Number.parseFloat(savedVolRaw);
+        if (Number.isFinite(parsed)) {
+          const clamped = Math.max(0, Math.min(1, parsed));
+          setAmbientVolumeState(clamped);
+          soundEngine.setAmbientVolume(clamped);
+        }
+      } else {
+        soundEngine.setAmbientVolume(0.22);
+      }
+    } catch {
+      soundEngine.setSfxEnabled(true);
+      soundEngine.setAmbientVolume(0.22);
+    }
+  }, []);
+
+  useEffect(() => {
+    let unlocked = false;
+    const unlockOnce = () => {
+      if (unlocked) return;
+      unlocked = true;
+      void soundEngine.unlockAudioContext();
+      window.removeEventListener('pointerdown', unlockOnce, true);
+      window.removeEventListener('keydown', unlockOnce, true);
+    };
+
+    window.addEventListener('pointerdown', unlockOnce, { capture: true, passive: true });
+    window.addEventListener('keydown', unlockOnce, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlockOnce, true);
+      window.removeEventListener('keydown', unlockOnce, true);
+    };
+  }, []);
+
+  const toggleAmbient = useCallback(async () => {
+    if (ambientPlayingRef.current) {
+      ambientPlayingRef.current = false;
+      setIsAmbientPlaying(false);
+      await soundEngine.disableAmbient();
+      if (sfxEnabledRef.current) {
+        soundEngine.playGlassClick(true);
+      }
       return;
     }
 
-    const active = await soundEngine.enable();
-    enabledRef.current = active;
-    setIsSoundEnabled(active);
-    if (active) {
+    const started = await soundEngine.enableAmbient();
+    ambientPlayingRef.current = started;
+    setIsAmbientPlaying(started);
+    if (started && sfxEnabledRef.current) {
       soundEngine.playSuccessChime();
+    }
+  }, []);
+
+  const setAmbientVolume = useCallback((volume: number) => {
+    const clamped = Math.max(0, Math.min(1, volume));
+    setAmbientVolumeState(clamped);
+    soundEngine.setAmbientVolume(clamped);
+    try {
+      window.localStorage.setItem(VOLUME_STORAGE_KEY, String(clamped));
+    } catch {
+      // noop
+    }
+  }, []);
+
+  const toggleSfx = useCallback(() => {
+    const next = !sfxEnabledRef.current;
+    sfxEnabledRef.current = next;
+    setIsSfxEnabled(next);
+    soundEngine.setSfxEnabled(next);
+    try {
+      window.localStorage.setItem(SFX_STORAGE_KEY, String(next));
+    } catch {
+      // noop
+    }
+    if (next) {
+      void soundEngine.unlockAudioContext().then((running) => {
+        if (running) soundEngine.playSuccessChime();
+      });
     }
   }, []);
 
   useEffect(() => {
     const onVisibilityChange = () => {
-      if (document.hidden) {
-        void soundEngine.suspendIfActive();
-      } else if (enabledRef.current) {
-        void soundEngine.resumeIfEnabled();
-      }
+      soundEngine.handleVisibilityChange(document.hidden);
     };
 
     document.addEventListener('visibilitychange', onVisibilityChange);
@@ -83,7 +176,7 @@ export function SoundProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onPointerEnter = (event: PointerEvent) => {
-      if (!enabledRef.current) return;
+      if (!sfxEnabledRef.current) return;
       if (event.pointerType && event.pointerType !== 'mouse') return;
       if (!(event.target instanceof Element)) return;
 
@@ -103,17 +196,21 @@ export function SoundProvider({ children }: { children: ReactNode }) {
     };
 
     const onPointerDown = (event: PointerEvent) => {
-      if (!enabledRef.current) return;
+      if (!sfxEnabledRef.current) return;
       if (!(event.target instanceof Element)) return;
       const interactive = event.target.closest<HTMLElement>(INTERACTIVE_SELECTOR);
       if (!interactive || isElementDisabled(interactive)) return;
       if (interactive.hasAttribute('data-sound-toggle')) return;
 
-      soundEngine.playGlassClick(false);
+      void soundEngine.unlockAudioContext().then((running) => {
+        if (running) {
+          soundEngine.playGlassClick(false);
+        }
+      });
     };
 
     const onEmailCopied = () => {
-      if (!enabledRef.current) return;
+      if (!sfxEnabledRef.current) return;
       soundEngine.playSuccessChime();
     };
 
@@ -130,19 +227,37 @@ export function SoundProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const playGlassHover = useCallback(() => soundEngine.playGlassHover(), []);
-  const playGlassClick = useCallback(() => soundEngine.playGlassClick(false), []);
-  const playDetentTick = useCallback(() => soundEngine.playDetentTick(), []);
-  const playPortalLock = useCallback(() => soundEngine.playPortalLock(), []);
-  const playFlipTransition = useCallback((opening = true) => {
-    soundEngine.playFlipTransition(opening);
+  const playGlassHover = useCallback(() => {
+    if (sfxEnabledRef.current) soundEngine.playGlassHover();
   }, []);
-  const playSuccessChime = useCallback(() => soundEngine.playSuccessChime(), []);
+  const playGlassClick = useCallback(() => {
+    if (sfxEnabledRef.current) soundEngine.playGlassClick(false);
+  }, []);
+  const playDetentTick = useCallback(() => {
+    if (sfxEnabledRef.current) soundEngine.playDetentTick();
+  }, []);
+  const playPortalLock = useCallback(() => {
+    if (sfxEnabledRef.current) soundEngine.playPortalLock();
+  }, []);
+  const playFlipTransition = useCallback((opening = true) => {
+    if (sfxEnabledRef.current) soundEngine.playFlipTransition(opening);
+  }, []);
+  const playSuccessChime = useCallback(() => {
+    if (sfxEnabledRef.current) soundEngine.playSuccessChime();
+  }, []);
 
   const value = useMemo(
     () => ({
-      isSoundEnabled,
-      toggleSound,
+      isAmbientPlaying,
+      toggleAmbient,
+      ambientVolume,
+      setAmbientVolume,
+      isSfxEnabled,
+      toggleSfx,
+      isSoundEnabled: isAmbientPlaying,
+      isEnabled: isSfxEnabled,
+      isMuted: !isSfxEnabled,
+      toggleSound: toggleAmbient,
       playGlassHover,
       playGlassClick,
       playDetentTick,
@@ -151,8 +266,12 @@ export function SoundProvider({ children }: { children: ReactNode }) {
       playSuccessChime,
     }),
     [
-      isSoundEnabled,
-      toggleSound,
+      isAmbientPlaying,
+      toggleAmbient,
+      ambientVolume,
+      setAmbientVolume,
+      isSfxEnabled,
+      toggleSfx,
       playGlassHover,
       playGlassClick,
       playDetentTick,

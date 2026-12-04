@@ -1,9 +1,28 @@
+interface DroneNodes {
+  oscs: OscillatorNode[];
+  lfo: OscillatorNode;
+  lfoGain: GainNode;
+  filter: BiquadFilterNode;
+  padGain: GainNode;
+}
+
 class StudioSoundEngine {
   private ctx: AudioContext | null = null;
-  private masterGain: GainNode | null = null;
   private compressor: DynamicsCompressorNode | null = null;
+  private sfxGain: GainNode | null = null;
+  private ambientGain: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
-  private enabled = false;
+
+  private sfxEnabled = true;
+  private ambientPlaying = false;
+  private ambientVolume = 0.22;
+  private isTabHidden = false;
+
+  private ambientAudioEl: HTMLAudioElement | null = null;
+  private ambientMediaSource: MediaElementAudioSourceNode | null = null;
+  private droneNodes: DroneNodes | null = null;
+  private ambientStopTimer: number | null = null;
+  private mp3Failed = false;
 
   private lastPlayed = {
     hover: 0,
@@ -23,18 +42,21 @@ class StudioSoundEngine {
       if (!AudioCtx) return null;
 
       const ctx = new AudioCtx();
-      const master = ctx.createGain();
-      master.gain.value = 0.18;
-
       const comp = ctx.createDynamicsCompressor();
       comp.threshold.value = -14;
       comp.knee.value = 12;
       comp.ratio.value = 4;
       comp.attack.value = 0.003;
       comp.release.value = 0.12;
-
-      master.connect(comp);
       comp.connect(ctx.destination);
+
+      const sfxBus = ctx.createGain();
+      sfxBus.gain.value = this.sfxEnabled ? 0.18 : 0;
+      sfxBus.connect(comp);
+
+      const ambientBus = ctx.createGain();
+      ambientBus.gain.value = 0;
+      ambientBus.connect(comp);
 
       const length = Math.max(1, Math.floor(ctx.sampleRate * 0.03));
       const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
@@ -44,71 +66,259 @@ class StudioSoundEngine {
       }
 
       this.ctx = ctx;
-      this.masterGain = master;
       this.compressor = comp;
+      this.sfxGain = sfxBus;
+      this.ambientGain = ambientBus;
       this.noiseBuffer = buffer;
     }
 
     return this.ctx;
   }
 
+  private getTargetAmbientGain(): number {
+    if (!this.ambientPlaying || this.isTabHidden) return 0;
+    return Math.max(0, Math.min(1, this.ambientVolume)) * 0.65;
+  }
+
+  private rampAmbientGain(target: number, durationSec: number): void {
+    if (!this.ctx || !this.ambientGain) return;
+    const now = this.ctx.currentTime;
+    const param = this.ambientGain.gain;
+    param.cancelScheduledValues(now);
+    param.setValueAtTime(param.value, now);
+    param.linearRampToValueAtTime(target, now + Math.max(0.02, durationSec));
+  }
+
+  private startGenerativeDrone(): void {
+    if (!this.ctx || !this.ambientGain || this.droneNodes) return;
+
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    const padGain = ctx.createGain();
+    padGain.gain.setValueAtTime(0.45, now);
+    padGain.connect(this.ambientGain);
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(400, now);
+    filter.Q.setValueAtTime(1.1, now);
+    filter.connect(padGain);
+
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    lfo.type = 'sine';
+    lfo.frequency.setValueAtTime(0.08, now);
+    lfoGain.gain.setValueAtTime(120, now);
+    lfo.connect(lfoGain);
+    lfoGain.connect(filter.frequency);
+    lfo.start(now);
+
+    const voices: Array<{ freq: number; type: OscillatorType; gain: number; detune: number }> = [
+      { freq: 73.42, type: 'sine', gain: 0.36, detune: -4 },
+      { freq: 110.0, type: 'triangle', gain: 0.16, detune: 5 },
+      { freq: 164.81, type: 'sine', gain: 0.22, detune: -6 },
+      { freq: 174.61, type: 'sine', gain: 0.16, detune: 4 },
+    ];
+
+    const oscs: OscillatorNode[] = [];
+    for (const voice of voices) {
+      const osc = ctx.createOscillator();
+      const vGain = ctx.createGain();
+      osc.type = voice.type;
+      osc.frequency.setValueAtTime(voice.freq, now);
+      osc.detune.setValueAtTime(voice.detune, now);
+      vGain.gain.setValueAtTime(voice.gain, now);
+      osc.connect(vGain);
+      vGain.connect(filter);
+      osc.start(now);
+      oscs.push(osc);
+    }
+
+    this.droneNodes = { oscs, lfo, lfoGain, filter, padGain };
+  }
+
+  private stopGenerativeDrone(): void {
+    if (!this.droneNodes) return;
+    const { oscs, lfo, lfoGain, filter, padGain } = this.droneNodes;
+    this.droneNodes = null;
+
+    for (const osc of oscs) {
+      try {
+        osc.stop();
+        osc.disconnect();
+      } catch {
+        // noop
+      }
+    }
+    try {
+      lfo.stop();
+      lfo.disconnect();
+      lfoGain.disconnect();
+      filter.disconnect();
+      padGain.disconnect();
+    } catch {
+      // noop
+    }
+  }
+
+  private stopAmbientMediaNodes(): void {
+    if (this.ambientAudioEl) {
+      this.ambientAudioEl.pause();
+    }
+    this.stopGenerativeDrone();
+  }
+
+  private clearAmbientStopTimer(): void {
+    if (this.ambientStopTimer !== null && typeof window !== 'undefined') {
+      window.clearTimeout(this.ambientStopTimer);
+      this.ambientStopTimer = null;
+    }
+  }
+
+  async unlockAudioContext(): Promise<boolean> {
+    const ctx = this.ensureContext();
+    if (!ctx) return false;
+    if (ctx.state === 'suspended') {
+      try {
+        await ctx.resume();
+      } catch {
+        return false;
+      }
+    }
+    return ctx.state === 'running';
+  }
+
+  setSfxEnabled(enabled: boolean): void {
+    this.sfxEnabled = enabled;
+    if (this.ctx && this.sfxGain) {
+      const now = this.ctx.currentTime;
+      this.sfxGain.gain.cancelScheduledValues(now);
+      this.sfxGain.gain.setTargetAtTime(enabled ? 0.18 : 0, now, 0.02);
+    }
+  }
+
+  setAmbientVolume(volume: number): void {
+    this.ambientVolume = Math.max(0, Math.min(1, volume));
+    if (this.ambientPlaying && !this.isTabHidden && this.ctx) {
+      this.rampAmbientGain(this.getTargetAmbientGain(), 0.12);
+    }
+  }
+
+  async enableAmbient(): Promise<boolean> {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.ambientGain) return false;
+
+    this.clearAmbientStopTimer();
+
+    if (ctx.state === 'suspended') {
+      try {
+        await ctx.resume();
+      } catch {
+        return false;
+      }
+    }
+    if (ctx.state !== 'running') return false;
+
+    this.ambientPlaying = true;
+    let usingMp3 = false;
+
+    if (!this.mp3Failed && typeof Audio !== 'undefined') {
+      try {
+        if (!this.ambientAudioEl) {
+          const audio = new Audio('/audio/ambient.mp3');
+          audio.loop = true;
+          audio.preload = 'none';
+          audio.crossOrigin = 'anonymous';
+          audio.addEventListener('error', () => {
+            this.mp3Failed = true;
+            if (this.ambientPlaying && !this.droneNodes) {
+              this.startGenerativeDrone();
+            }
+          });
+          this.ambientAudioEl = audio;
+          this.ambientMediaSource = ctx.createMediaElementSource(audio);
+          this.ambientMediaSource.connect(this.ambientGain);
+        }
+
+        await this.ambientAudioEl.play();
+        usingMp3 = true;
+      } catch {
+        this.mp3Failed = true;
+        if (this.ambientAudioEl) {
+          this.ambientAudioEl.pause();
+        }
+      }
+    }
+
+    if (!usingMp3) {
+      this.startGenerativeDrone();
+    }
+
+    if (!this.isTabHidden) {
+      this.rampAmbientGain(this.getTargetAmbientGain(), 1.2);
+    }
+
+    return true;
+  }
+
+  async disableAmbient(): Promise<void> {
+    this.ambientPlaying = false;
+    this.clearAmbientStopTimer();
+
+    if (this.ctx && this.ambientGain) {
+      this.rampAmbientGain(0, 0.7);
+      this.ambientStopTimer = window.setTimeout(() => {
+        if (!this.ambientPlaying) {
+          this.stopAmbientMediaNodes();
+        }
+      }, 740);
+    } else {
+      this.stopAmbientMediaNodes();
+    }
+  }
+
+  handleVisibilityChange(hidden: boolean): void {
+    this.isTabHidden = hidden;
+    if (!this.ctx || !this.ambientGain || !this.ambientPlaying) return;
+
+    if (hidden) {
+      this.rampAmbientGain(0, 0.5);
+    } else {
+      void this.unlockAudioContext().then((running) => {
+        if (running && this.ambientPlaying && !this.isTabHidden) {
+          this.rampAmbientGain(this.getTargetAmbientGain(), 0.7);
+        }
+      });
+    }
+  }
+
   private canPlay(key: keyof StudioSoundEngine['lastPlayed'], cooldownMs: number): boolean {
-    if (!this.enabled) return false;
+    if (!this.sfxEnabled) return false;
     const now = performance.now();
     if (now - this.lastPlayed[key] < cooldownMs) return false;
     this.lastPlayed[key] = now;
     return true;
   }
 
-  private readyNodes(): { ctx: AudioContext; master: GainNode } | null {
-    if (!this.enabled || !this.ctx || !this.masterGain) return null;
+  private readySfxNodes(): { ctx: AudioContext; sfx: GainNode } | null {
+    if (!this.sfxEnabled || !this.ctx || !this.sfxGain) return null;
     if (this.ctx.state !== 'running') return null;
-    return { ctx: this.ctx, master: this.masterGain };
-  }
-
-  async enable(): Promise<boolean> {
-    const ctx = this.ensureContext();
-    if (!ctx) return false;
-
-    this.enabled = true;
-    if (ctx.state === 'suspended') {
-      await ctx.resume();
-    }
-    return ctx.state === 'running';
-  }
-
-  async disable(): Promise<void> {
-    this.enabled = false;
-    if (this.ctx && this.ctx.state === 'running') {
-      await this.ctx.suspend();
-    }
-  }
-
-  async suspendIfActive(): Promise<void> {
-    if (this.ctx && this.ctx.state === 'running') {
-      await this.ctx.suspend();
-    }
-  }
-
-  async resumeIfEnabled(): Promise<void> {
-    if (!this.enabled || !this.ctx) return;
-    if (this.ctx.state === 'suspended') {
-      await this.ctx.resume();
-    }
+    return { ctx: this.ctx, sfx: this.sfxGain };
   }
 
   playGlassHover(): void {
     if (!this.canPlay('hover', 45)) return;
-    const nodes = this.readyNodes();
+    const nodes = this.readySfxNodes();
     if (!nodes) return;
 
-    const { ctx, master } = nodes;
+    const { ctx, sfx } = nodes;
     const now = ctx.currentTime;
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'highpass';
     filter.frequency.setValueAtTime(900, now);
-    filter.connect(master);
+    filter.connect(sfx);
 
     const oscA = ctx.createOscillator();
     const gainA = ctx.createGain();
@@ -137,10 +347,10 @@ class StudioSoundEngine {
 
   playGlassClick(reverse = false): void {
     if (!this.canPlay('click', 35)) return;
-    const nodes = this.readyNodes();
+    const nodes = this.readySfxNodes();
     if (!nodes) return;
 
-    const { ctx, master } = nodes;
+    const { ctx, sfx } = nodes;
     const now = ctx.currentTime;
 
     const bodyOsc = ctx.createOscillator();
@@ -152,7 +362,7 @@ class StudioSoundEngine {
     bodyGain.gain.linearRampToValueAtTime(reverse ? 0.085 : 0.115, now + 0.003);
     bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.034);
     bodyOsc.connect(bodyGain);
-    bodyGain.connect(master);
+    bodyGain.connect(sfx);
     bodyOsc.start(now);
     bodyOsc.stop(now + 0.038);
 
@@ -165,13 +375,13 @@ class StudioSoundEngine {
     tickGain.gain.linearRampToValueAtTime(reverse ? 0.04 : 0.055, now + 0.003);
     tickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.03);
     tickOsc.connect(tickGain);
-    tickGain.connect(master);
+    tickGain.connect(sfx);
     tickOsc.start(now);
     tickOsc.stop(now + 0.034);
   }
 
   playFlipTransition(opening: boolean): void {
-    if (!this.enabled) return;
+    if (!this.sfxEnabled) return;
     const now = performance.now();
     if (opening && now - this.lastPlayed.click < 140) return;
     if (!opening && now - this.lastPlayed.click < 140) {
@@ -182,17 +392,17 @@ class StudioSoundEngine {
 
   playDetentTick(): void {
     if (!this.canPlay('detent', 90)) return;
-    const nodes = this.readyNodes();
+    const nodes = this.readySfxNodes();
     if (!nodes) return;
 
-    const { ctx, master } = nodes;
+    const { ctx, sfx } = nodes;
     const now = ctx.currentTime;
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
     filter.frequency.setValueAtTime(1150, now);
     filter.Q.setValueAtTime(5.5, now);
-    filter.connect(master);
+    filter.connect(sfx);
 
     const osc = ctx.createOscillator();
     const oscGain = ctx.createGain();
@@ -223,16 +433,16 @@ class StudioSoundEngine {
 
   playPortalLock(): void {
     if (!this.canPlay('portalLock', 600)) return;
-    const nodes = this.readyNodes();
+    const nodes = this.readySfxNodes();
     if (!nodes) return;
 
-    const { ctx, master } = nodes;
+    const { ctx, sfx } = nodes;
     const now = ctx.currentTime;
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.setValueAtTime(150, now);
-    filter.connect(master);
+    filter.connect(sfx);
 
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -252,10 +462,10 @@ class StudioSoundEngine {
 
   playSuccessChime(): void {
     if (!this.canPlay('success', 200)) return;
-    const nodes = this.readyNodes();
+    const nodes = this.readySfxNodes();
     if (!nodes) return;
 
-    const { ctx, master } = nodes;
+    const { ctx, sfx } = nodes;
     const now = ctx.currentTime;
 
     const playNote = (freq: number, offset: number) => {
@@ -268,7 +478,7 @@ class StudioSoundEngine {
       gain.gain.linearRampToValueAtTime(0.075, start + 0.004);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.075);
       osc.connect(gain);
-      gain.connect(master);
+      gain.connect(sfx);
       osc.start(start);
       osc.stop(start + 0.08);
     };
