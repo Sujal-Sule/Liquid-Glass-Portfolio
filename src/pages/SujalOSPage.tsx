@@ -259,9 +259,9 @@ export default function SujalOSPage() {
             aria-label="Filter SujalOS spatial modules"
             data-glass-host=""
             onMouseLeave={() => setHoveredFilter(null)}
-            className="relative isolate self-start lg:self-auto inline-flex items-center gap-1 rounded-full bg-[#080A0F]/45 backdrop-blur-md border border-white/15 p-1 shadow-[0_12px_36px_rgba(0,0,0,0.5)]"
+            className="relative isolate self-start lg:self-auto inline-flex items-center gap-1 rounded-full bg-[#080A0F]/45 backdrop-blur-md border border-white/[0.12] p-1 shadow-[0_12px_36px_rgba(0,0,0,0.5)]"
           >
-            <GlassLens value={lensFilter} />
+            <GlassLens value={lensFilter} landingGlow={false} darkObsidian />
             {DECK_VIEWS.map((view) => {
               const isSelected = lensFilter === view.value;
               const isCurrent = deckFilter === view.value;
@@ -286,7 +286,7 @@ export default function SujalOSPage() {
                     <span
                       aria-hidden="true"
                       data-glass-highlight=""
-                      className="pointer-events-none absolute inset-0 rounded-full bg-[#1e222a] ring-1 ring-inset ring-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] [[data-glass-moving]_&]:opacity-0"
+                      className="pointer-events-none absolute inset-0 rounded-full bg-[#181B23] ring-1 ring-inset ring-white/[0.16] [[data-glass-moving]_&]:opacity-0"
                     />
                   )}
                   <span className="relative z-20">{view.label}</span>

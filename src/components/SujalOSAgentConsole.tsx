@@ -228,7 +228,9 @@ export default function SujalOSAgentConsole() {
               playGlassClick();
               setMode(nextMode);
             }}
-            highlightClassName="bg-[#1e222a] ring-1 ring-inset ring-white/20"
+            highlightClassName="bg-[#181B23] ring-1 ring-inset ring-white/[0.16]"
+            landingGlow={false}
+            darkObsidian
             className="border border-white/[0.12] bg-[#080A0F]/45"
             options={[
               { value: 'default', label: 'Ask Anything' },
