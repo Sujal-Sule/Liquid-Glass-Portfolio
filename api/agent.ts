@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { handlePortfolioAgentRequest } from './_lib/portfolioAgent';
+import { handlePortfolioAgentRequest } from './_lib/portfolioAgent.js';
 
 function extractClientIp(req: VercelRequest): string {
   const forwarded = req.headers['x-forwarded-for'];

@@ -10,7 +10,7 @@ import {
   SUJAL_PROJECT_SLUGS,
   fetchLiveGitHubContext,
   type SujalProjectSlug,
-} from './sujalKnowledge';
+} from './sujalKnowledge.js';
 
 export type AgentSectionId =
   | 'hero'
