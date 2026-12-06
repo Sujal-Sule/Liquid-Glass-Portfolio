@@ -9,6 +9,7 @@ import { useSmoothScroll } from '../context/SmoothScrollContext';
 import { usePreloader } from '../context/PreloaderContext';
 import { usePerformance } from '../context/PerformanceContext';
 import { gsap, ScrollTrigger } from '../lib/gsapSetup';
+import { forceMountSection, scheduleIdle3DPreload } from '../lib/sectionPrewarm';
 
 const HeroObsidianCanvas = lazy(() => import('../components/HeroObsidianCanvas'));
 
@@ -90,6 +91,12 @@ export default function HeroSection() {
       markHeroReady();
     }
   }, [webglFailed, isEvaluated, tier, markHeroReady]);
+
+  useEffect(() => {
+    if (isPreloaderDone && isEvaluated && tier !== 'low') {
+      scheduleIdle3DPreload();
+    }
+  }, [isPreloaderDone, isEvaluated, tier]);
 
   useEffect(() => {
     let cancelled = false;
@@ -264,7 +271,13 @@ export default function HeroSection() {
               tint={0.35}
               icon={<ArrowUpRight />}
               data-cursor-magnetic=""
-              onClick={() => scrollToSection('archives')}
+              onMouseEnter={() => forceMountSection('archives')}
+              onPointerDown={() => forceMountSection('archives')}
+              onFocus={() => forceMountSection('archives')}
+              onClick={() => {
+                forceMountSection('archives');
+                scrollToSection('archives');
+              }}
               className="text-white"
             >
               View My Work
@@ -289,7 +302,13 @@ export default function HeroSection() {
               tint={0.25}
               icon={<ArrowUpRight />}
               data-cursor-magnetic=""
-              onClick={() => scrollToSection('contact')}
+              onMouseEnter={() => forceMountSection('contact')}
+              onPointerDown={() => forceMountSection('contact')}
+              onFocus={() => forceMountSection('contact')}
+              onClick={() => {
+                forceMountSection('contact');
+                scrollToSection('contact');
+              }}
               className="text-white"
             >
               Let&apos;s Connect

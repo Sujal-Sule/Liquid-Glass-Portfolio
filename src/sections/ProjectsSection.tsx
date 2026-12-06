@@ -18,6 +18,7 @@ import TelemetryScramble from '../components/TelemetryScramble';
 import { useCaseStudy } from '../context/CaseStudyContext';
 import { useSound } from '../context/SoundContext';
 import { usePerformance } from '../context/PerformanceContext';
+import { isSectionForceMounted, preloadProjectsOverlayChunk, subscribeForceMount } from '../lib/sectionPrewarm';
 import type { ProjectTiltVector, ProjectWebGLMediaItem } from '../components/ProjectsWebGLOverlay';
 import proj1Img from '../assets/images/regenerated_image_1779527125445.png';
 import proj2Img from '../assets/images/regenerated_image_1779527128713.png';
@@ -175,7 +176,9 @@ export default function ProjectsSection() {
   );
   const [hasWebGL] = useState(() => detectWebGLSupport());
   const [webglFailed, setWebglFailed] = useState(false);
-  const [shouldLoadOverlay, setShouldLoadOverlay] = useState(false);
+  const [shouldLoadOverlay, setShouldLoadOverlay] = useState(() =>
+    isSectionForceMounted('archives'),
+  );
   const [isStageInView, setIsStageInView] = useState(false);
   const [webglReady, setWebglReady] = useState(false);
 
@@ -239,14 +242,20 @@ export default function ProjectsSection() {
     const el = sectionRef.current;
     if (!el || !canUseWebGLOverlay) return;
 
+    const unsubscribe = subscribeForceMount('archives', () => {
+      void preloadProjectsOverlayChunk();
+      setShouldLoadOverlay(true);
+    });
+
     const preloadObserver = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
+          void preloadProjectsOverlayChunk();
           setShouldLoadOverlay(true);
           preloadObserver.disconnect();
         }
       },
-      { rootMargin: '500px' },
+      { rootMargin: '1600px 0px' },
     );
 
     const viewObserver = new IntersectionObserver(
@@ -260,6 +269,7 @@ export default function ProjectsSection() {
     viewObserver.observe(el);
 
     return () => {
+      unsubscribe();
       preloadObserver.disconnect();
       viewObserver.disconnect();
     };

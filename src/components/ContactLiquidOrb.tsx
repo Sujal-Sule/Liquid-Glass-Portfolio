@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type MutableRefObject, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from 'react';
 import {
   MathUtils,
   Mesh,
@@ -53,11 +53,13 @@ function LiquidRibbonMesh({
   lenisRef,
   tubularSegments,
   radialSegments,
+  onFirstFrame,
 }: {
   containerRef: RefObject<HTMLElement | null>;
   lenisRef: MutableRefObject<Lenis | null>;
   tubularSegments: number;
   radialSegments: number;
+  onFirstFrame: () => void;
 }) {
   const meshRef = useRef<Mesh>(null);
 
@@ -68,6 +70,7 @@ function LiquidRibbonMesh({
   const timeRef = useRef(0);
   const spinRef = useRef(0);
   const velRef = useRef(0);
+  const warmFramesRef = useRef(0);
 
   const { geometry, material, uTime, uPulse, uMouse } = useMemo(() => {
     const geom = new TorusKnotGeometry(2.2, 0.55, tubularSegments, radialSegments);
@@ -258,6 +261,13 @@ function LiquidRibbonMesh({
     mesh.rotation.y = MathUtils.damp(mesh.rotation.y, targetRotY, 4.2, dt);
     mesh.position.x = MathUtils.damp(mesh.position.x, targetPosX, 4.2, dt);
     mesh.position.y = MathUtils.damp(mesh.position.y, targetPosY, 4.2, dt);
+
+    if (warmFramesRef.current < 2) {
+      warmFramesRef.current += 1;
+      if (warmFramesRef.current === 2) {
+        onFirstFrame();
+      }
+    }
   });
 
   return (
@@ -278,8 +288,15 @@ export default function ContactLiquidOrb({ containerRef, isInView }: ContactLiqu
   const { tier } = usePerformance();
   const lenisRef = useRef<Lenis | null>(lenis);
   lenisRef.current = lenis;
+  const [hasPaintedFirstFrame, setHasPaintedFirstFrame] = useState(false);
 
   const [tubularSegments, radialSegments] = tier === 'medium' ? [148, 38] : [256, 64];
+  const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 768;
+  const dprValue: number | [number, number] = isMobileViewport
+    ? Math.min(window.devicePixelRatio || 1, 1.5)
+    : tier === 'medium'
+      ? 1
+      : [1, 1.5];
 
   return (
     <div
@@ -293,9 +310,13 @@ export default function ContactLiquidOrb({ containerRef, isInView }: ContactLiqu
       }}
     >
       <Canvas
-        frameloop={isInView ? 'always' : 'never'}
-        dpr={tier === 'medium' ? 1 : [1, 1.5]}
+        frameloop={isInView || !hasPaintedFirstFrame ? 'always' : 'never'}
+        dpr={dprValue}
         gl={createWebGPURenderer}
+        onCreated={({ gl }) => {
+          const dom = (gl as unknown as { domElement?: HTMLCanvasElement }).domElement;
+          dom?.addEventListener('webglcontextlost', (ev) => ev.preventDefault(), false);
+        }}
         camera={{ position: [0, 0, 6.2], fov: 45 }}
         style={{ width: '100%', height: '100%', pointerEvents: 'none' }}
       >
@@ -304,6 +325,7 @@ export default function ContactLiquidOrb({ containerRef, isInView }: ContactLiqu
           lenisRef={lenisRef}
           tubularSegments={tubularSegments}
           radialSegments={radialSegments}
+          onFirstFrame={() => setHasPaintedFirstFrame(true)}
         />
       </Canvas>
     </div>

@@ -6,6 +6,7 @@ import { useSmoothScroll } from '../context/SmoothScrollContext';
 import { usePreloader } from '../context/PreloaderContext';
 import { useSound } from '../context/SoundContext';
 import { gsap, ScrollTrigger, useGSAP, scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
+import { forceMountSection } from '../lib/sectionPrewarm';
 
 type NavSectionTarget =
   | 'portfolio'
@@ -148,8 +149,15 @@ export default function Navbar() {
     [resolveCurrentSpySection],
   );
 
+  const prewarmTarget = useCallback((target: SectionId) => {
+    if (target === 'hackathons' || target === 'contact' || target === 'archives') {
+      forceMountSection(target);
+    }
+  }, []);
+
   const handleNavClick = useCallback(
     (target: SectionId, delayMs = 0, onArrival?: () => void) => {
+      prewarmTarget(target);
       clearProgrammaticLock(false);
 
       isProgrammaticScrollRef.current = true;
@@ -198,7 +206,7 @@ export default function Navbar() {
         clearProgrammaticLock(true);
       }, delayMs + 2100);
     },
-    [clearProgrammaticLock, scrollToSection],
+    [clearProgrammaticLock, prewarmTarget, scrollToSection],
   );
 
   useEffect(() => {
@@ -364,10 +372,18 @@ export default function Navbar() {
                   role="tab"
                   aria-selected={isSelected}
                   aria-current={isCurrentSection ? 'location' : undefined}
-                  onMouseEnter={() => setHoveredSection(link.target)}
-                  onFocus={() => setHoveredSection(link.target)}
+                  onMouseEnter={() => {
+                    setHoveredSection(link.target);
+                    prewarmTarget(link.target);
+                  }}
+                  onPointerDown={() => prewarmTarget(link.target)}
+                  onFocus={() => {
+                    setHoveredSection(link.target);
+                    prewarmTarget(link.target);
+                  }}
                   onBlur={() => setHoveredSection(null)}
                   onClick={() => {
+                    prewarmTarget(link.target);
                     playGlassClick();
                     handleNavClick(link.target);
                   }}
@@ -396,7 +412,13 @@ export default function Navbar() {
             icon={<ArrowUpRight />}
             aria-current={activeSection === 'contact' ? 'location' : undefined}
             data-contact-active={activeSection === 'contact' ? 'true' : 'false'}
-            onClick={() => handleNavClick('contact')}
+            onMouseEnter={() => prewarmTarget('contact')}
+            onPointerDown={() => prewarmTarget('contact')}
+            onFocus={() => prewarmTarget('contact')}
+            onClick={() => {
+              prewarmTarget('contact');
+              handleNavClick('contact');
+            }}
             className={`bg-white text-black whitespace-nowrap ${
               activeSection === 'contact' ? 'nav-cta-contact-halo' : ''
             }`}
@@ -460,7 +482,9 @@ export default function Navbar() {
                   key={link.name}
                   type="button"
                   aria-current={isActive ? 'location' : undefined}
+                  onPointerDown={() => prewarmTarget(link.target)}
                   onClick={() => {
+                    prewarmTarget(link.target);
                     setMobileMenuOpen(false);
                     handleNavClick(link.target, 300);
                   }}
@@ -487,7 +511,9 @@ export default function Navbar() {
               material="tinted"
               icon={<ArrowUpRight />}
               aria-current={activeSection === 'contact' ? 'location' : undefined}
+              onPointerDown={() => prewarmTarget('contact')}
               onClick={() => {
+                prewarmTarget('contact');
                 setMobileMenuOpen(false);
                 handleNavClick('contact', 300);
               }}

@@ -30,6 +30,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { gsap } from '../lib/gsapSetup';
+import { forceMountSection } from '../lib/sectionPrewarm';
 import { projects } from '../data/projects';
 import { blogPosts } from '../data/blogPosts';
 import { useCommandPalette } from '../context/CommandPaletteContext';
@@ -217,6 +218,9 @@ export default function CommandPalette() {
 
   const navigateSection = useCallback(
     (target: string, onArrival?: () => void, shouldClose = true) => {
+      if (target === 'hackathons' || target === 'contact' || target === 'archives') {
+        forceMountSection(target);
+      }
       const needsClearStudy = Boolean(activeCaseStudy);
       if (needsClearStudy) {
         clearCaseStudy();

@@ -1,6 +1,7 @@
 import type { AgentClientAction, AgentSectionId } from '../../api/_lib/portfolioAgent';
 import type { PerformanceMode } from '../context/PerformanceContext';
 import type { SujalProjectSlug } from '../../api/_lib/sujalKnowledge';
+import { forceMountSection } from './sectionPrewarm';
 
 export interface ExecutedActionChip {
   id: string;
@@ -87,6 +88,9 @@ export function executeAgentActions(
     switch (action.type) {
       case 'navigate_to_section': {
         const domId = SECTION_DOM_ID_MAP[action.sectionId] ?? 'portfolio';
+        if (domId === 'hackathons' || domId === 'contact' || domId === 'archives') {
+          forceMountSection(domId);
+        }
         handlers.navigateToSection(domId);
         break;
       }
@@ -121,6 +125,7 @@ export function executeAgentActions(
           targetEl?.focus({ preventScroll: true });
         };
 
+        forceMountSection('contact');
         handlers.beforeNavigateOrExit?.();
         handlers.navigateToSection('contact', dispatchPrefill);
         handlers.playSuccessChime?.();

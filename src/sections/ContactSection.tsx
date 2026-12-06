@@ -15,6 +15,7 @@ import TelemetryScramble from '../components/TelemetryScramble';
 import SujalAIGlyph from '../components/SujalAIGlyph';
 import { useSound } from '../context/SoundContext';
 import { usePerformance } from '../context/PerformanceContext';
+import { isSectionForceMounted, preloadContactOrbChunk, subscribeForceMount } from '../lib/sectionPrewarm';
 
 const ContactLiquidOrb = lazy(() => import('../components/ContactLiquidOrb'));
 
@@ -82,7 +83,7 @@ export default function ContactSection() {
   const [copiedEmail, setCopiedEmail] = useState(false);
 
   const [isInView, setIsInView] = useState(false);
-  const [shouldLoadOrb, setShouldLoadOrb] = useState(false);
+  const [shouldLoadOrb, setShouldLoadOrb] = useState(() => isSectionForceMounted('contact'));
   const [webglFailed, setWebglFailed] = useState(false);
   const [canUse3D, setCanUse3D] = useState(false);
 
@@ -91,19 +92,16 @@ export default function ContactSection() {
   const EMAIL = 'sujalsule31@gmail.com';
 
   useEffect(() => {
-    const desktopQuery = window.matchMedia('(min-width: 768px)');
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     const hasWebGL = detectWebGLSupport();
 
     const updateCapability = () => {
-      setCanUse3D(desktopQuery.matches && !motionQuery.matches && hasWebGL);
+      setCanUse3D(!motionQuery.matches && hasWebGL);
     };
 
     updateCapability();
-    desktopQuery.addEventListener('change', updateCapability);
     motionQuery.addEventListener('change', updateCapability);
     return () => {
-      desktopQuery.removeEventListener('change', updateCapability);
       motionQuery.removeEventListener('change', updateCapability);
     };
   }, []);
@@ -139,14 +137,20 @@ export default function ContactSection() {
     const el = sectionRef.current;
     if (!el || !canUse3D || webglFailed) return;
 
+    const unsubscribe = subscribeForceMount('contact', () => {
+      void preloadContactOrbChunk();
+      setShouldLoadOrb(true);
+    });
+
     const preloadObserver = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
+          void preloadContactOrbChunk();
           setShouldLoadOrb(true);
           preloadObserver.disconnect();
         }
       },
-      { rootMargin: '500px' },
+      { rootMargin: '1600px 0px' },
     );
 
     const viewObserver = new IntersectionObserver(
@@ -160,6 +164,7 @@ export default function ContactSection() {
     viewObserver.observe(el);
 
     return () => {
+      unsubscribe();
       preloadObserver.disconnect();
       viewObserver.disconnect();
     };

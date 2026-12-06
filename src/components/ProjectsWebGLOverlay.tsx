@@ -3,6 +3,7 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
   type MutableRefObject,
   type RefObject,
 } from 'react';
@@ -210,13 +211,15 @@ function ProjectPlanesScene({
   hiddenProjectId,
   items,
   onReady,
-}: Omit<ProjectsWebGLOverlayProps, 'isInView'>) {
+  onFirstFrame,
+}: Omit<ProjectsWebGLOverlayProps, 'isInView'> & { onFirstFrame?: () => void }) {
   const { camera, size, gl } = useThree();
   const sharedGeometry = useMemo(() => new PlaneGeometry(1, 1, 32, 32), []);
   const meshesRef = useRef<Map<string, Mesh | null>>(new Map());
   const runtimesRef = useRef<Map<string, PlaneRuntime>>(new Map());
   const readyCountRef = useRef(0);
   const readyNotifiedRef = useRef(false);
+  const warmFramesRef = useRef(0);
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
 
@@ -439,6 +442,13 @@ function ProjectPlanesScene({
       bundle.uHover.value = rt.hover;
       bundle.uPlaneSize.value.set(rect.width, rect.height);
     });
+
+    if (warmFramesRef.current < 2) {
+      warmFramesRef.current += 1;
+      if (warmFramesRef.current === 2) {
+        onFirstFrame?.();
+      }
+    }
   });
 
   return (
@@ -475,14 +485,19 @@ export default function ProjectsWebGLOverlay({
   onReady,
 }: ProjectsWebGLOverlayProps) {
   const { tier } = usePerformance();
+  const [hasPaintedFirstFrame, setHasPaintedFirstFrame] = useState(false);
 
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[15]">
       <Canvas
         orthographic
-        frameloop={isInView ? 'always' : 'never'}
+        frameloop={isInView || !hasPaintedFirstFrame ? 'always' : 'never'}
         dpr={tier === 'medium' ? 1 : [1, 1.5]}
         gl={createWebGPURenderer}
+        onCreated={({ gl }) => {
+          const dom = (gl as unknown as { domElement?: HTMLCanvasElement }).domElement;
+          dom?.addEventListener('webglcontextlost', (ev) => ev.preventDefault(), false);
+        }}
         camera={{ position: [0, 0, 100], near: 0.1, far: 1000, zoom: 1 }}
         style={{ width: '100%', height: '100%', pointerEvents: 'none' }}
       >
@@ -493,6 +508,7 @@ export default function ProjectsWebGLOverlay({
           hiddenProjectId={hiddenProjectId}
           items={items}
           onReady={onReady}
+          onFirstFrame={() => setHasPaintedFirstFrame(true)}
         />
       </Canvas>
     </div>

@@ -7,6 +7,7 @@ import TelemetryScramble from '../components/TelemetryScramble';
 import { useCaseStudy } from '../context/CaseStudyContext';
 import { usePerformance } from '../context/PerformanceContext';
 import { gsap, useGSAP } from '../lib/gsapSetup';
+import { subscribeForceMount } from '../lib/sectionPrewarm';
 import proj1Img from '../assets/images/regenerated_image_1779527125445.png';
 import proj2Img from '../assets/images/regenerated_image_1779527128713.png';
 import proj3Img from '../assets/images/regenerated_image_1779526938706.png';
@@ -149,6 +150,24 @@ export default function HackathonsSection() {
     quickYRef.current = gsap.quickTo(el, 'y', { duration: 0.28, ease: 'power3.out' });
     quickRotRef.current = gsap.quickTo(el, 'rotation', { duration: 0.35, ease: 'power3.out' });
   }, [canShowPreview]);
+
+  useEffect(() => {
+    const prewarmHackathons = () => {
+      hackathons.forEach((item) => {
+        const img = new Image();
+        img.src = item.image;
+      });
+      const section = sectionRef.current;
+      if (!section) return;
+      const dividers = section.querySelectorAll('[data-ledger-divider]');
+      const rows = section.querySelectorAll('[data-ledger-row-inner]');
+      gsap.set(dividers, { scaleX: 1 });
+      gsap.set(rows, { autoAlpha: 1, y: 0 });
+    };
+
+    const unsubscribe = subscribeForceMount('hackathons', prewarmHackathons);
+    return unsubscribe;
+  }, []);
 
   useGSAP(
     () => {

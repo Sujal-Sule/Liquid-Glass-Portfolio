@@ -9,6 +9,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { GlassButton } from '@/components/liquid-glass';
+import LiquidGlass from '../components/LiquidGlass';
 import { usePreloader } from './PreloaderContext';
 
 type RendererBackendLabel = 'WEBGPU' | 'WEBGL2';
@@ -16,7 +18,8 @@ type RendererBackendLabel = 'WEBGPU' | 'WEBGL2';
 export type PerformanceTier = 'high' | 'medium' | 'low';
 export type PerformanceMode = 'auto' | PerformanceTier;
 
-const SESSION_TIER_KEY = 'sujal_perf_tier';
+const STORAGE_TIER_KEY = 'sujal_perf_tier';
+const LAG_PROMPT_DISMISSED_KEY = 'sujal_lag_prompt_dismissed';
 
 interface PerformanceContextValue {
   tier: PerformanceTier;
@@ -44,47 +47,24 @@ function isValidTier(value: string | null): value is PerformanceTier {
   return value === 'high' || value === 'medium' || value === 'low';
 }
 
-function detectSoftwareRasterizer(): boolean {
+function hasWebGLOrWebGPU(): boolean {
   if (typeof window === 'undefined' || typeof document === 'undefined') return false;
   try {
-    if ('gpu' in navigator) return false;
+    if ('gpu' in navigator) return true;
     const canvas = document.createElement('canvas');
-    const gl =
-      (canvas.getContext('webgl2') as WebGL2RenderingContext | null) ||
-      (canvas.getContext('webgl') as WebGLRenderingContext | null);
-    if (!gl) return true;
-
-    const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
-    const renderer = debugInfo
-      ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) ?? '')
-      : '';
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return /swiftshader|llvmpipe|software renderer/i.test(renderer);
+    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+    return Boolean(gl);
   } catch {
     return false;
   }
 }
 
-function evaluateHardwareHeuristics(): PerformanceTier {
+function evaluateDefaultTier(): PerformanceTier {
   if (typeof window === 'undefined') return 'high';
-
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  if (reducedMotion || conn?.saveData) {
+  if (reducedMotion || !hasWebGLOrWebGPU()) {
     return 'low';
   }
-
-  if (detectSoftwareRasterizer()) {
-    return 'low';
-  }
-
-  const isCoarse = window.matchMedia('(pointer: coarse)').matches;
-  const cores = navigator.hardwareConcurrency ?? 8;
-  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
-  if (isCoarse && (cores <= 4 || memory <= 4)) {
-    return 'medium';
-  }
-
   return 'high';
 }
 
@@ -100,15 +80,22 @@ function evaluateInitialHeuristics(): { tier: PerformanceTier; mode: Performance
   }
 
   try {
-    const saved = window.sessionStorage.getItem(SESSION_TIER_KEY);
-    if (isValidTier(saved)) {
+    const saved = window.localStorage.getItem(STORAGE_TIER_KEY);
+    if (saved === 'medium' || saved === 'low') {
       return { tier: saved, mode: saved };
     }
   } catch {
-    // Ignore storage errors in restricted environments.
   }
 
-  return { tier: evaluateHardwareHeuristics(), mode: 'auto' };
+  return { tier: evaluateDefaultTier(), mode: 'auto' };
+}
+
+function isLagPromptDismissedForSession(): boolean {
+  try {
+    return window.sessionStorage.getItem(LAG_PROMPT_DISMISSED_KEY) === '1';
+  } catch {
+    return false;
+  }
 }
 
 export function PerformanceProvider({ children }: { children: ReactNode }) {
@@ -118,11 +105,13 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<PerformanceMode>('auto');
   const [isEvaluated, setIsEvaluated] = useState(false);
   const [isDebugMode, setIsDebugMode] = useState(false);
+  const [showLagPrompt, setShowLagPrompt] = useState(false);
 
   const tierRef = useRef<PerformanceTier>('high');
   const isAutoRef = useRef(true);
   const fpsRef = useRef(60);
   const debugSpanRef = useRef<HTMLSpanElement | null>(null);
+  const promptTriggeredRef = useRef(false);
   const backendRef = useRef<RendererBackendLabel>(
     typeof navigator !== 'undefined' && 'gpu' in navigator ? 'WEBGPU' : 'WEBGL2',
   );
@@ -144,16 +133,18 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     tierRef.current = tier;
     document.documentElement.dataset.perfTier = tier;
+    if (tier !== 'high') {
+      setShowLagPrompt(false);
+    }
   }, [tier]);
 
   const setManualTier = useCallback((nextMode: PerformanceMode) => {
     if (nextMode === 'auto') {
       try {
-        window.sessionStorage.removeItem(SESSION_TIER_KEY);
+        window.localStorage.removeItem(STORAGE_TIER_KEY);
       } catch {
-        // Ignore storage errors.
       }
-      const next = evaluateHardwareHeuristics();
+      const next = evaluateDefaultTier();
       isAutoRef.current = true;
       tierRef.current = next;
       setMode('auto');
@@ -162,29 +153,48 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
     }
 
     try {
-      window.sessionStorage.setItem(SESSION_TIER_KEY, nextMode);
+      window.localStorage.setItem(STORAGE_TIER_KEY, nextMode);
     } catch {
-      // Ignore storage errors.
     }
     isAutoRef.current = false;
     tierRef.current = nextMode;
     setMode(nextMode);
     setTier(nextMode);
+    if (nextMode !== 'high') {
+      setShowLagPrompt(false);
+    }
+  }, []);
+
+  const handleSwitchToMedium = useCallback(() => {
+    promptTriggeredRef.current = true;
+    setShowLagPrompt(false);
+    setManualTier('medium');
+  }, [setManualTier]);
+
+  const handleKeepHigh = useCallback(() => {
+    promptTriggeredRef.current = true;
+    setShowLagPrompt(false);
+    try {
+      window.sessionStorage.setItem(LAG_PROMPT_DISMISSED_KEY, '1');
+    } catch {
+    }
   }, []);
 
   useEffect(() => {
     if (!isEvaluated || !isPreloaderDone) return;
 
-    const shouldMonitor = (isAutoRef.current && tierRef.current !== 'low') || isDebugMode;
-    if (!shouldMonitor) return;
+    const alreadyDismissed = isLagPromptDismissedForSession();
+    const shouldMonitorFps =
+      isDebugMode || (tierRef.current === 'high' && !alreadyDismissed && !promptTriggeredRef.current);
+
+    if (!shouldMonitorFps) return;
 
     let cancelled = false;
     let rafId: number | null = null;
     let windowFrames = 0;
     let windowElapsedMs = 0;
-    let lowStreak = 0;
+    let lowFpsDurationMs = 0;
     let lastNow = performance.now();
-    let monitoringStarted = false;
 
     const updateDebugPill = (currentFps: number) => {
       if (!isDebugMode || !debugSpanRef.current) return;
@@ -207,9 +217,9 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
     };
 
     const onVisibilityChange = () => {
-      if (!document.hidden) {
+      if (document.visibilityState === 'visible') {
         resetWindow();
-        lowStreak = 0;
+        lowFpsDurationMs = 0;
       }
     };
 
@@ -219,13 +229,15 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
       const dtMs = now - lastNow;
       lastNow = now;
 
-      const isPaused =
+      const isIgnored =
+        document.visibilityState !== 'visible' ||
         document.hidden ||
         document.documentElement.dataset.routeTransitioning === '1' ||
-        dtMs > 250;
+        dtMs > 300;
 
-      if (isPaused) {
+      if (isIgnored) {
         resetWindow();
+        lowFpsDurationMs = 0;
         rafId = window.requestAnimationFrame(tick);
         return;
       }
@@ -233,42 +245,36 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
       windowFrames += 1;
       windowElapsedMs += dtMs;
 
-      if (windowElapsedMs >= 1500) {
+      if (windowElapsedMs >= 1000) {
         const avgFps = Math.max(1, Math.round((windowFrames * 1000) / windowElapsedMs));
         fpsRef.current = avgFps;
+        const measuredSpan = windowElapsedMs;
         windowFrames = 0;
         windowElapsedMs = 0;
 
-        if (isAutoRef.current) {
-          if (tierRef.current === 'high') {
-            if (avgFps < 38) {
-              lowStreak += 1;
-              if (lowStreak >= 2) {
-                lowStreak = 0;
-                tierRef.current = 'medium';
-                setTier('medium');
-              }
-            } else {
-              lowStreak = 0;
+        if (
+          tierRef.current === 'high' &&
+          !promptTriggeredRef.current &&
+          !isLagPromptDismissedForSession()
+        ) {
+          if (avgFps < 24) {
+            lowFpsDurationMs += measuredSpan;
+            if (lowFpsDurationMs >= 3000) {
+              promptTriggeredRef.current = true;
+              setShowLagPrompt(true);
             }
-          } else if (tierRef.current === 'medium') {
-            if (avgFps < 24) {
-              lowStreak += 1;
-              if (lowStreak >= 2) {
-                lowStreak = 0;
-                tierRef.current = 'low';
-                setTier('low');
-              }
-            } else {
-              lowStreak = 0;
-            }
+          } else {
+            lowFpsDurationMs = 0;
           }
         }
 
         updateDebugPill(avgFps);
       }
 
-      if ((isAutoRef.current && tierRef.current !== 'low') || isDebugMode) {
+      if (
+        isDebugMode ||
+        (tierRef.current === 'high' && !promptTriggeredRef.current && !isLagPromptDismissedForSession())
+      ) {
         rafId = window.requestAnimationFrame(tick);
       }
     };
@@ -278,18 +284,15 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
 
     const graceTimer = window.setTimeout(() => {
       if (cancelled) return;
-      monitoringStarted = true;
       resetWindow();
       updateDebugPill(fpsRef.current);
       rafId = window.requestAnimationFrame(tick);
-    }, 2500);
+    }, 3500);
 
     return () => {
       cancelled = true;
       window.clearTimeout(graceTimer);
-      if (monitoringStarted && rafId !== null) {
-        window.cancelAnimationFrame(rafId);
-      } else if (rafId !== null) {
+      if (rafId !== null) {
         window.cancelAnimationFrame(rafId);
       }
       window.removeEventListener('sujal:renderer-backend', onBackendChange);
@@ -312,6 +315,49 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
   return (
     <PerformanceContext.Provider value={value}>
       {children}
+
+      {showLagPrompt && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] w-[calc(100vw-2rem)] max-w-md pointer-events-auto"
+        >
+          <LiquidGlass
+            variant="strong"
+            shape="rounded"
+            className="rounded-2xl px-4 py-3.5 shadow-[0_24px_70px_rgba(0,0,0,0.82)] flex flex-col gap-3 border border-white/15 bg-[#080A0F]/85 backdrop-blur-xl"
+          >
+            <div className="flex items-start gap-2.5">
+              <span
+                aria-hidden="true"
+                className="mt-1.5 h-2 w-2 rounded-full bg-teal-400 shrink-0"
+              />
+              <p className="text-xs sm:text-[13px] text-white/90 font-body leading-snug">
+                Heavy 3D graphics detected on this device.
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <GlassButton
+                size="sm"
+                tint={0.3}
+                onClick={handleKeepHigh}
+                className="text-white/80 hover:text-white text-xs"
+              >
+                Keep High
+              </GlassButton>
+              <GlassButton
+                size="sm"
+                material="tinted"
+                onClick={handleSwitchToMedium}
+                className="bg-white text-black font-medium text-xs"
+              >
+                Switch to Medium
+              </GlassButton>
+            </div>
+          </LiquidGlass>
+        </div>
+      )}
+
       {isDebugMode && (
         <div
           aria-hidden="true"
