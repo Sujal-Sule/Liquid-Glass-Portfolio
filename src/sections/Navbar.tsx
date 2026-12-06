@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
-import LiquidGlass from '../components/LiquidGlass';
+import { GlassButton, GlassLens } from '@/components/liquid-glass';
 import { useSmoothScroll } from '../context/SmoothScrollContext';
 import { usePreloader } from '../context/PreloaderContext';
+import { useSound } from '../context/SoundContext';
 import { gsap, ScrollTrigger, useGSAP, scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
 
 type NavSectionTarget =
@@ -48,27 +49,26 @@ function prefersReducedMotion(): boolean {
 export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<SectionId>('portfolio');
+  const [hoveredSection, setHoveredSection] = useState<NavSectionTarget | null>(null);
 
   const navRootRef = useRef<HTMLElement>(null);
-  const linksContainerRef = useRef<HTMLDivElement>(null);
-  const activePillRef = useRef<HTMLDivElement>(null);
-  const activePillSheenRef = useRef<HTMLSpanElement>(null);
-  const hoverPillRef = useRef<HTMLDivElement>(null);
-  const linkRefs = useRef<Map<NavSectionTarget, HTMLButtonElement>>(new Map());
 
   const activeSectionRef = useRef<SectionId>('portfolio');
-  const lockedSectionRef = useRef<SectionId | null>(null);
+  const isProgrammaticScrollRef = useRef(false);
   const lockTimeoutRef = useRef<number | null>(null);
+  const settleTimeoutRef = useRef<number | null>(null);
+  const spyDebounceRef = useRef<number | null>(null);
   const mobileDelayTimeoutRef = useRef<number | null>(null);
   const interruptCleanupRef = useRef<(() => void) | null>(null);
-  const hasPositionedPillRef = useRef(false);
-  const hoverVisibleRef = useRef(false);
-  const hoveredTargetRef = useRef<NavSectionTarget | null>(null);
   const spyTriggersRef = useRef<Array<{ id: SectionId; trigger: ScrollTrigger }>>([]);
 
   const { scrollToSection } = useSmoothScroll();
   const { isPreloaderDone } = usePreloader();
+  const { playGlassClick } = useSound();
   const hasEnteredNavRef = useRef(false);
+
+  const lensTarget: NavSectionTarget | null =
+    hoveredSection ?? (activeSection === 'contact' ? null : activeSection);
 
   useLayoutEffect(() => {
     const navEl = navRootRef.current;
@@ -107,133 +107,6 @@ export default function Navbar() {
     return () => ctx.revert();
   }, [isPreloaderDone]);
 
-  const syncActivePill = useCallback((section: SectionId, immediate = false) => {
-    const pill = activePillRef.current;
-    if (!pill) return;
-
-    const reduced = prefersReducedMotion();
-
-    if (section === 'contact') {
-      if (!hasPositionedPillRef.current || immediate) {
-        gsap.set(pill, { opacity: 0, scale: 0.92 });
-      } else {
-        gsap.to(pill, {
-          opacity: 0,
-          scale: 0.92,
-          duration: reduced ? 0.15 : 0.36,
-          ease: 'power3.out',
-          overwrite: 'auto',
-        });
-      }
-      return;
-    }
-
-    const btn = linkRefs.current.get(section);
-    if (!btn || btn.offsetWidth <= 0) return;
-
-    const targetLeft = btn.offsetLeft;
-    const targetWidth = btn.offsetWidth;
-
-    if (!hasPositionedPillRef.current || immediate) {
-      gsap.set(pill, {
-        x: targetLeft,
-        width: targetWidth,
-        opacity: 1,
-        scale: 1,
-      });
-      hasPositionedPillRef.current = true;
-      return;
-    }
-
-    gsap.to(pill, {
-      x: targetLeft,
-      width: targetWidth,
-      opacity: 1,
-      scale: 1,
-      duration: reduced ? 0.15 : 0.55,
-      ease: 'expo.out',
-      overwrite: 'auto',
-    });
-
-    const sheen = activePillSheenRef.current;
-    if (sheen && !reduced) {
-      gsap.fromTo(
-        sheen,
-        { opacity: 0, xPercent: -45 },
-        {
-          keyframes: [
-            { opacity: 0.95, xPercent: 0, duration: 0.2 },
-            { opacity: 0, xPercent: 45, duration: 0.28 },
-          ],
-          ease: 'power2.out',
-          overwrite: 'auto',
-        },
-      );
-    }
-  }, []);
-
-  const hideHoverPill = useCallback(() => {
-    hoveredTargetRef.current = null;
-    hoverVisibleRef.current = false;
-    const hoverPill = hoverPillRef.current;
-    if (!hoverPill) return;
-    const reduced = prefersReducedMotion();
-    gsap.to(hoverPill, {
-      opacity: 0,
-      scale: 0.96,
-      duration: reduced ? 0.1 : 0.25,
-      ease: 'power2.out',
-      overwrite: 'auto',
-    });
-  }, []);
-
-  const handleLinkMouseEnter = useCallback(
-    (target: NavSectionTarget) => {
-      hoveredTargetRef.current = target;
-      const hoverPill = hoverPillRef.current;
-      const btn = linkRefs.current.get(target);
-      if (!hoverPill || !btn || btn.offsetWidth <= 0) return;
-
-      if (activeSectionRef.current === target) {
-        hideHoverPill();
-        return;
-      }
-
-      const reduced = prefersReducedMotion();
-      const targetLeft = btn.offsetLeft;
-      const targetWidth = btn.offsetWidth;
-
-      if (!hoverVisibleRef.current) {
-        gsap.set(hoverPill, {
-          x: targetLeft,
-          width: targetWidth,
-          opacity: 0,
-          scale: 0.96,
-        });
-        gsap.to(hoverPill, {
-          opacity: 1,
-          scale: 1,
-          duration: reduced ? 0.12 : 0.24,
-          ease: 'power3.out',
-          overwrite: 'auto',
-        });
-      } else {
-        gsap.to(hoverPill, {
-          x: targetLeft,
-          width: targetWidth,
-          opacity: 1,
-          scale: 1,
-          duration: reduced ? 0.15 : 0.35,
-          ease: 'power3.out',
-          overwrite: 'auto',
-        });
-      }
-
-      hoverVisibleRef.current = true;
-    },
-    [hideHoverPill],
-  );
-
   const resolveCurrentSpySection = useCallback((): SectionId | null => {
     const activeMatch = spyTriggersRef.current.find((entry) => entry.trigger.isActive);
     if (activeMatch) return activeMatch.id;
@@ -252,13 +125,17 @@ export default function Navbar() {
         window.clearTimeout(lockTimeoutRef.current);
         lockTimeoutRef.current = null;
       }
+      if (settleTimeoutRef.current !== null) {
+        window.clearTimeout(settleTimeoutRef.current);
+        settleTimeoutRef.current = null;
+      }
       if (mobileDelayTimeoutRef.current !== null) {
         window.clearTimeout(mobileDelayTimeoutRef.current);
         mobileDelayTimeoutRef.current = null;
       }
       interruptCleanupRef.current?.();
       interruptCleanupRef.current = null;
-      lockedSectionRef.current = null;
+      isProgrammaticScrollRef.current = false;
 
       if (syncToScroll) {
         const current = resolveCurrentSpySection();
@@ -275,13 +152,9 @@ export default function Navbar() {
     (target: SectionId, delayMs = 0, onArrival?: () => void) => {
       clearProgrammaticLock(false);
 
-      lockedSectionRef.current = target;
+      isProgrammaticScrollRef.current = true;
       activeSectionRef.current = target;
       setActiveSection(target);
-
-      if (hoveredTargetRef.current === target) {
-        hideHoverPill();
-      }
 
       const onInterrupt = () => clearProgrammaticLock(true);
       const onKeyDown = (event: KeyboardEvent) => {
@@ -302,10 +175,15 @@ export default function Navbar() {
 
       const startScroll = () => {
         scrollToSection(target, {
-          duration: 1.4,
+          duration: 1.25,
           onComplete: () => {
-            clearProgrammaticLock(false);
-            onArrival?.();
+            if (settleTimeoutRef.current !== null) {
+              window.clearTimeout(settleTimeoutRef.current);
+            }
+            settleTimeoutRef.current = window.setTimeout(() => {
+              clearProgrammaticLock(false);
+              onArrival?.();
+            }, 650);
           },
         });
       };
@@ -318,9 +196,9 @@ export default function Navbar() {
 
       lockTimeoutRef.current = window.setTimeout(() => {
         clearProgrammaticLock(true);
-      }, delayMs + 1900);
+      }, delayMs + 2100);
     },
-    [clearProgrammaticLock, hideHoverPill, scrollToSection],
+    [clearProgrammaticLock, scrollToSection],
   );
 
   useEffect(() => {
@@ -335,30 +213,31 @@ export default function Navbar() {
     window.addEventListener('sujal:nav-jump', onNavJump);
     return () => {
       window.removeEventListener('sujal:nav-jump', onNavJump);
+      if (spyDebounceRef.current !== null) window.clearTimeout(spyDebounceRef.current);
       clearProgrammaticLock(false);
     };
   }, [clearProgrammaticLock, handleNavClick]);
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     activeSectionRef.current = activeSection;
-    syncActivePill(activeSection, false);
-  }, [activeSection, syncActivePill]);
+  }, [activeSection]);
 
   useGSAP(
     () => {
       const created: Array<{ id: SectionId; trigger: ScrollTrigger }> = [];
 
       const activateFromSpy = (id: SectionId) => {
-        if (lockedSectionRef.current !== null && lockedSectionRef.current !== id) {
-          return;
+        if (isProgrammaticScrollRef.current) return;
+        if (spyDebounceRef.current !== null) {
+          window.clearTimeout(spyDebounceRef.current);
         }
-        if (activeSectionRef.current !== id) {
-          activeSectionRef.current = id;
-          setActiveSection(id);
-        }
-        if (hoveredTargetRef.current === id) {
-          hideHoverPill();
-        }
+        spyDebounceRef.current = window.setTimeout(() => {
+          if (isProgrammaticScrollRef.current) return;
+          if (activeSectionRef.current !== id) {
+            activeSectionRef.current = id;
+            setActiveSection(id);
+          }
+        }, 65);
       };
 
       const portfolioEl = document.getElementById('portfolio');
@@ -405,11 +284,10 @@ export default function Navbar() {
       spyTriggersRef.current = created;
 
       const syncInitialState = () => {
-        if (lockedSectionRef.current !== null) return;
+        if (isProgrammaticScrollRef.current) return;
         const matched = resolveCurrentSpySection() ?? 'portfolio';
         activeSectionRef.current = matched;
         setActiveSection(matched);
-        syncActivePill(matched, true);
         scheduleScrollTriggerRefresh();
       };
 
@@ -419,7 +297,6 @@ export default function Navbar() {
       const onFontsReady = () => {
         if (cancelled) return;
         scheduleScrollTriggerRefresh();
-        syncActivePill(activeSectionRef.current, true);
       };
 
       if (document.fonts?.ready) {
@@ -428,6 +305,10 @@ export default function Navbar() {
 
       return () => {
         cancelled = true;
+        if (spyDebounceRef.current !== null) {
+          window.clearTimeout(spyDebounceRef.current);
+          spyDebounceRef.current = null;
+        }
         spyTriggersRef.current = [];
         created.forEach(({ trigger }) => trigger.kill());
       };
@@ -435,133 +316,106 @@ export default function Navbar() {
     { scope: navRootRef },
   );
 
-  useEffect(() => {
-    const container = linksContainerRef.current;
-    if (!container || typeof ResizeObserver === 'undefined') return;
-
-    const ro = new ResizeObserver(() => {
-      syncActivePill(activeSectionRef.current, true);
-    });
-
-    ro.observe(container);
-    return () => ro.disconnect();
-  }, [syncActivePill]);
-
   return (
     <>
       <div
         aria-hidden="true"
         className="fixed top-0 left-0 right-0 z-40 pointer-events-none"
         style={{
-          height: '120px',
-          background: 'linear-gradient(180deg, #050507 0%, rgba(5, 5, 7, 0.85) 45%, transparent 100%)',
+          height: '112px',
+          background:
+            'linear-gradient(180deg, rgba(5, 5, 7, 0.54) 0%, rgba(5, 5, 7, 0.22) 55%, transparent 100%)',
         }}
       />
       <nav
         ref={navRootRef}
-        className="fixed top-4 left-0 right-0 z-50 px-6 sm:px-8 lg:px-16 flex items-center justify-between pointer-events-none"
+        className="fixed top-4 left-0 right-0 z-50 px-6 sm:px-8 lg:px-10 xl:px-16 flex items-center justify-between pointer-events-none"
       >
-        <LiquidGlass
-          as="button"
-          type="button"
+        <GlassButton
+          size="md"
+          tint={0.35}
           aria-label="Scroll to top"
-          shape="circle"
           data-cursor-magnetic=""
           onClick={() => handleNavClick('portfolio')}
-          className="w-12 h-12 rounded-full flex items-center justify-center pointer-events-auto cursor-pointer group text-white"
+          className="w-10 !px-0 pointer-events-auto group text-white"
         >
-          <span className="font-heading italic text-2xl lowercase transform -translate-y-0.5 group-hover:scale-110 transition-transform">ss</span>
-        </LiquidGlass>
+          <span className="font-heading italic text-xl lowercase transform -translate-y-0.5 group-hover:scale-110 transition-transform">
+            ss
+          </span>
+        </GlassButton>
 
-        <div className="relative hidden lg:flex p-1.5 pointer-events-auto rounded-full items-center">
-          <LiquidGlass
-            shape="pill"
-            interactive={false}
-            sheen={false}
-            glint={false}
-            aria-hidden="true"
-            className="inset-0 -z-10 rounded-full pointer-events-none"
-            style={{ position: 'absolute' }}
-          />
+        <div className="hidden lg:flex items-center gap-2.5 pointer-events-auto">
           <div
-            ref={linksContainerRef}
-            onMouseLeave={hideHoverPill}
-            className="relative flex items-center"
+            role="tablist"
+            aria-label="Primary navigation"
+            data-glass-host=""
+            onMouseLeave={() => setHoveredSection(null)}
+            className="relative isolate inline-flex items-center gap-1 rounded-full bg-[#080A0F]/45 backdrop-blur-md border border-white/[0.12] p-1 shadow-[0_12px_36px_rgba(0,0,0,0.5)]"
           >
-            <div
-              ref={hoverPillRef}
-              aria-hidden="true"
-              className="nav-hover-glass-pill pointer-events-none absolute top-0 bottom-0 left-0 z-0 rounded-full opacity-0"
-            />
-
-            <div
-              ref={activePillRef}
-              aria-hidden="true"
-              className="nav-active-glass-pill pointer-events-none absolute top-0 bottom-0 left-0 z-0 rounded-full opacity-0"
-            >
-              <span
-                ref={activePillSheenRef}
-                aria-hidden="true"
-                className="pointer-events-none absolute top-0 inset-x-2 h-[2px] rounded-full opacity-0 will-change-transform"
-                style={{
-                  background:
-                    'linear-gradient(90deg, transparent 0%, rgba(226, 232, 240, 0.85) 50%, transparent 100%)',
-                }}
-              />
-            </div>
+            <GlassLens value={lensTarget} />
 
             {navLinks.map((link) => {
-              const isActive = activeSection === link.target;
+              const isSelected = lensTarget === link.target;
+              const isCurrentSection = activeSection === link.target;
               return (
                 <button
-                  key={link.name}
-                  ref={(el) => {
-                    if (el) linkRefs.current.set(link.target, el);
-                    else linkRefs.current.delete(link.target);
-                  }}
+                  key={link.target}
                   type="button"
-                  aria-current={isActive ? 'location' : undefined}
-                  onClick={() => handleNavClick(link.target)}
-                  onMouseEnter={() => handleLinkMouseEnter(link.target)}
-                  className={`relative px-3 py-2 text-sm font-medium font-body transition-colors duration-300 cursor-pointer ${
-                    isActive
-                      ? 'text-white'
-                      : 'text-[rgba(255,255,255,0.58)] hover:text-[rgba(255,255,255,0.92)]'
+                  role="tab"
+                  aria-selected={isSelected}
+                  aria-current={isCurrentSection ? 'location' : undefined}
+                  onMouseEnter={() => setHoveredSection(link.target)}
+                  onFocus={() => setHoveredSection(link.target)}
+                  onBlur={() => setHoveredSection(null)}
+                  onClick={() => {
+                    playGlassClick();
+                    handleNavClick(link.target);
+                  }}
+                  className={`relative h-8 px-3.5 rounded-full inline-flex items-center justify-center text-[13px] font-medium font-body whitespace-nowrap cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] ${
+                    isSelected
+                      ? 'text-white [[data-glass-traveling]_&]:text-white/60'
+                      : 'text-white/60 hover:text-white/90'
                   }`}
                 >
-                  <span className="relative z-10">{link.name}</span>
+                  {isSelected && (
+                    <span
+                      aria-hidden="true"
+                      data-glass-highlight=""
+                      className="pointer-events-none absolute inset-0 rounded-full bg-[#1e222a] ring-1 ring-inset ring-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] [[data-glass-moving]_&]:opacity-0"
+                    />
+                  )}
+                  <span className="relative z-20">{link.name}</span>
                 </button>
               );
             })}
           </div>
 
-          <button
-            type="button"
+          <GlassButton
+            size="md"
+            material="tinted"
+            icon={<ArrowUpRight />}
             aria-current={activeSection === 'contact' ? 'location' : undefined}
             data-contact-active={activeSection === 'contact' ? 'true' : 'false'}
             onClick={() => handleNavClick('contact')}
-            onMouseEnter={hideHoverPill}
-            className={`relative bg-white text-black px-4 py-2 rounded-full text-sm font-semibold flex items-center gap-1.5 ml-1.5 whitespace-nowrap liquid-glass-magnetic cursor-pointer z-10 transition-shadow duration-300 ${
+            className={`bg-white text-black whitespace-nowrap ${
               activeSection === 'contact' ? 'nav-cta-contact-halo' : ''
             }`}
           >
-            Get In Touch <ArrowUpRight className="w-4 h-4" />
-          </button>
+            Get In Touch
+          </GlassButton>
         </div>
 
-        <LiquidGlass
-          as="button"
-          type="button"
-          shape="circle"
-          refraction="none"
+        <GlassButton
+          size="md"
+          tint={0.35}
           onClick={() => setMobileMenuOpen(true)}
-          className="lg:hidden w-12 h-12 rounded-full flex items-center justify-center pointer-events-auto cursor-pointer"
+          className="lg:hidden w-10 !px-0 pointer-events-auto text-white"
           aria-label="Open navigation menu"
         >
-          <Menu className="w-5 h-5 text-white" />
-        </LiquidGlass>
+          <Menu />
+        </GlassButton>
 
-        <div className="w-12 h-12 invisible hidden lg:block" />
+        <div className="hidden lg:block lg:w-[140px] xl:w-[240px] h-10 shrink-0 invisible pointer-events-none" />
       </nav>
 
       <motion.div
@@ -588,14 +442,15 @@ export default function Navbar() {
             <span className="text-[10px] uppercase tracking-widest text-white/30 font-body">
               Navigation
             </span>
-            <button
-              type="button"
+            <GlassButton
+              size="md"
+              tint={0.35}
               onClick={() => setMobileMenuOpen(false)}
-              className="w-10 h-10 liquid-glass flex items-center justify-center cursor-pointer"
+              className="w-10 !px-0 text-white"
               aria-label="Close navigation menu"
             >
-              <X className="w-5 h-5 text-white" />
-            </button>
+              <X />
+            </GlassButton>
           </div>
           <nav className="flex-1 flex flex-col px-6 pt-4 gap-1">
             {navLinks.map((link, i) => {
@@ -627,19 +482,21 @@ export default function Navbar() {
             })}
           </nav>
           <div className="px-6 pb-8 pt-4 flex flex-col gap-4">
-            <button
-              type="button"
+            <GlassButton
+              size="lg"
+              material="tinted"
+              icon={<ArrowUpRight />}
               aria-current={activeSection === 'contact' ? 'location' : undefined}
               onClick={() => {
                 setMobileMenuOpen(false);
                 handleNavClick('contact', 300);
               }}
-              className={`bg-white text-black w-full py-4 rounded-full text-sm font-semibold flex items-center justify-center gap-2 active:scale-95 transition-transform cursor-pointer ${
+              className={`bg-white text-black w-full ${
                 activeSection === 'contact' ? 'nav-cta-contact-halo' : ''
               }`}
             >
-              Get In Touch <ArrowUpRight className="w-4 h-4" />
-            </button>
+              Get In Touch
+            </GlassButton>
             <div className="flex items-center justify-center gap-2">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />

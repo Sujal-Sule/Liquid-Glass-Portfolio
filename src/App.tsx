@@ -38,7 +38,7 @@ export default function App() {
 
       <div className="relative z-10">
         <Navbar />
-        <div className="fixed top-4 right-[5.25rem] sm:right-[5.75rem] lg:right-16 z-50 flex items-center gap-2 pointer-events-none">
+        <div className="fixed top-4 right-[4.75rem] sm:right-[5.25rem] lg:right-10 xl:right-16 z-50 flex items-center gap-2.5 pointer-events-none">
           <CommandTrigger />
           <SoundToggle />
         </div>

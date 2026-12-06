@@ -1,6 +1,7 @@
 import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { ArrowUpRight, Download } from 'lucide-react';
+import { GlassActionButton, GlassButton } from '@/components/liquid-glass';
 import EditorialHeading from '../components/EditorialHeading';
 import TelemetryScramble from '../components/TelemetryScramble';
 import LiquidGlass from '../components/LiquidGlass';
@@ -156,29 +157,40 @@ export default function HeroSection() {
     return () => observer.disconnect();
   }, [canUseCanvas, webglFailed]);
 
+  const handleDownloadResume = async () => {
+    await new Promise((resolve) => window.setTimeout(resolve, 420));
+    const link = document.createElement('a');
+    link.href = resumeUrl;
+    link.download = 'Sujal_Sule_Resume.pdf';
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   return (
     <section
       id="portfolio"
       ref={heroRef}
       aria-label="Hero — Sujal Sule Full-Stack AI & Product Engineer"
-      className="relative lg:sticky lg:top-0 lg:z-[1] min-h-screen w-full overflow-hidden flex flex-col justify-between px-6 md:px-10 pt-28 pb-8 bg-[#050507]"
+      className="relative lg:sticky lg:top-0 lg:z-[1] min-h-screen w-full overflow-hidden flex flex-col justify-between px-6 md:px-10 pt-28 pb-8 bg-transparent"
     >
       <div ref={backdropRef} className="absolute inset-0 will-change-transform">
-        {shouldRenderHeroCanvas ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0"
+          style={{
+            background:
+              'radial-gradient(ellipse 72% 52% at 50% 42%, rgba(226, 232, 240, 0.08) 0%, rgba(13, 148, 136, 0.11) 36%, rgba(5, 5, 7, 0) 74%)',
+          }}
+        />
+        {shouldRenderHeroCanvas && (
           <CanvasErrorBoundary onError={() => setWebglFailed(true)}>
             <Suspense fallback={null}>
               <HeroObsidianCanvas containerRef={heroRef} isInView={isInView} />
             </Suspense>
           </CanvasErrorBoundary>
-        ) : (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-0"
-            style={{
-              background:
-                'radial-gradient(ellipse 72% 52% at 50% 42%, rgba(226, 232, 240, 0.08) 0%, rgba(13, 148, 136, 0.07) 36%, rgba(5, 5, 7, 0) 74%)',
-            }}
-          />
         )}
 
         <div
@@ -245,41 +257,43 @@ export default function HeroSection() {
             initial={fadeInUp.initial}
             animate={isPreloaderDone ? fadeInUp.animate : fadeInUp.initial}
             transition={{ ...fadeInUp.transition, delay: isPreloaderDone ? 0.58 : 0 }}
-            className="mt-9 flex flex-wrap items-center justify-center gap-4"
+            className="mt-9 flex flex-wrap items-center justify-center gap-3"
           >
-            <LiquidGlass
-              as="button"
-              type="button"
-              variant="strong"
-              shape="pill"
+            <GlassButton
+              size="lg"
+              tint={0.35}
+              icon={<ArrowUpRight />}
               data-cursor-magnetic=""
               onClick={() => scrollToSection('archives')}
-              className="rounded-full h-12 px-7 text-[14px] md:text-[15px] font-medium text-white flex items-center gap-2 cursor-pointer"
+              className="text-white"
             >
-              View My Work <ArrowUpRight className="w-4 h-4 md:w-5 md:h-5" />
-            </LiquidGlass>
+              View My Work
+            </GlassButton>
 
-            <a
-              href={resumeUrl}
-              download="Sujal_Sule_Resume.pdf"
-              target="_blank"
-              rel="noopener noreferrer"
+            <GlassActionButton
+              size="lg"
+              material="tinted"
+              icon={<Download />}
+              pendingLabel="Preparing PDF"
+              successLabel="Resume Opened"
+              resetAfter={2600}
               data-cursor-magnetic=""
-              className="bg-white text-black rounded-full h-12 px-7 text-[14px] md:text-[15px] font-semibold flex items-center gap-2 hover:scale-105 transition-transform active:scale-95"
+              onAction={handleDownloadResume}
+              className="bg-white text-black font-semibold"
             >
-              Download Resume (PDF) <Download className="w-4 h-4" />
-            </a>
+              Download Resume (PDF)
+            </GlassActionButton>
 
-            <button
-              type="button"
+            <GlassButton
+              size="lg"
+              tint={0.25}
+              icon={<ArrowUpRight />}
+              data-cursor-magnetic=""
               onClick={() => scrollToSection('contact')}
-              className="h-12 px-5 rounded-full border border-white/[0.12] bg-white/[0.03] hover:bg-white/[0.07] hover:border-white/[0.22] flex items-center gap-2.5 text-[14px] md:text-[15px] font-medium text-white/90 hover:text-white transition-all cursor-pointer"
+              className="text-white"
             >
-              Let&apos;s Connect{' '}
-              <LiquidGlass shape="circle" className="w-6 h-6 flex items-center justify-center rounded-full">
-                <ArrowUpRight className="w-3 h-3" />
-              </LiquidGlass>
-            </button>
+              Let&apos;s Connect
+            </GlassButton>
           </motion.div>
         </div>
 

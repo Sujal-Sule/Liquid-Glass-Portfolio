@@ -11,7 +11,8 @@ import {
 import { soundEngine } from '../lib/soundEngine';
 
 const SFX_STORAGE_KEY = 'sujal:audio:sfx';
-const FIXED_AMBIENT_VOLUME = 0.05;
+const AMBIENT_VOL_STORAGE_KEY = 'sujal:audio:ambient-volume';
+const DEFAULT_AMBIENT_VOLUME = 0.22;
 
 interface SoundContextValue {
   isAmbientPlaying: boolean;
@@ -33,7 +34,7 @@ interface SoundContextValue {
 }
 
 const INTERACTIVE_SELECTOR =
-  'a, button, [data-cursor="view"], [data-cursor="copy"], [data-sound="hover"]';
+  'a, button, [role="radio"], [role="switch"], [role="tab"], [data-cursor="view"], [data-cursor="copy"], [data-sound="hover"]';
 
 function isElementDisabled(el: HTMLElement): boolean {
   if ('disabled' in el && Boolean((el as HTMLButtonElement).disabled)) return true;
@@ -44,7 +45,7 @@ function isElementDisabled(el: HTMLElement): boolean {
 const SoundContext = createContext<SoundContextValue>({
   isAmbientPlaying: false,
   toggleAmbient: async () => {},
-  ambientVolume: FIXED_AMBIENT_VOLUME,
+  ambientVolume: DEFAULT_AMBIENT_VOLUME,
   setAmbientVolume: () => {},
   isSfxEnabled: true,
   toggleSfx: () => {},
@@ -67,15 +68,22 @@ export function useSound() {
 export function SoundProvider({ children }: { children: ReactNode }) {
   const [isAmbientPlaying, setIsAmbientPlaying] = useState(false);
   const [isSfxEnabled, setIsSfxEnabled] = useState(true);
-  const [ambientVolume] = useState(FIXED_AMBIENT_VOLUME);
+  const [ambientVolume, setAmbientVolumeState] = useState(DEFAULT_AMBIENT_VOLUME);
 
   const ambientPlayingRef = useRef(false);
   const sfxEnabledRef = useRef(true);
   const lastHoveredRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    soundEngine.setAmbientVolume(FIXED_AMBIENT_VOLUME);
+    let initialVolume = DEFAULT_AMBIENT_VOLUME;
     try {
+      const savedVol = window.localStorage.getItem(AMBIENT_VOL_STORAGE_KEY);
+      if (savedVol !== null) {
+        const parsed = Number(savedVol);
+        if (Number.isFinite(parsed)) {
+          initialVolume = Math.max(0, Math.min(1, parsed));
+        }
+      }
       const savedSfx = window.localStorage.getItem(SFX_STORAGE_KEY);
       const initialSfx = savedSfx !== 'false';
       setIsSfxEnabled(initialSfx);
@@ -84,6 +92,8 @@ export function SoundProvider({ children }: { children: ReactNode }) {
     } catch {
       soundEngine.setSfxEnabled(true);
     }
+    setAmbientVolumeState(initialVolume);
+    soundEngine.setAmbientVolume(initialVolume);
   }, []);
 
   useEffect(() => {
@@ -123,8 +133,15 @@ export function SoundProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const setAmbientVolume = useCallback((_volume: number) => {
-    soundEngine.setAmbientVolume(FIXED_AMBIENT_VOLUME);
+  const setAmbientVolume = useCallback((volume: number) => {
+    const clamped = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : DEFAULT_AMBIENT_VOLUME));
+    setAmbientVolumeState(clamped);
+    soundEngine.setAmbientVolume(clamped);
+    try {
+      window.localStorage.setItem(AMBIENT_VOL_STORAGE_KEY, String(clamped));
+    } catch {
+      // noop
+    }
   }, []);
 
   const toggleSfx = useCallback(() => {

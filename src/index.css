@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
 html {
   color-scheme: dark;
@@ -1047,16 +1048,34 @@ body {
   }
 }
 
+[data-custom-cursor="true"]::backdrop {
+  background: transparent !important;
+  pointer-events: none !important;
+}
+
+body.has-liquid-cursor:not([data-cursor-popover="true"]):has(:popover-open),
+body.has-liquid-cursor:not([data-cursor-popover="true"]):has(:popover-open) * {
+  cursor: auto !important;
+}
+
 body.has-liquid-cursor,
 body.has-liquid-cursor a,
 body.has-liquid-cursor button,
 body.has-liquid-cursor [role="button"],
+body.has-liquid-cursor [role="tab"],
+body.has-liquid-cursor [role="switch"],
+body.has-liquid-cursor [role="radio"],
+body.has-liquid-cursor [role="slider"],
+body.has-liquid-cursor [data-slider],
+body.has-liquid-cursor input[type="range"],
 body.has-liquid-cursor [data-cursor],
-body.has-liquid-cursor .cursor-pointer {
+body.has-liquid-cursor .cursor-pointer,
+body.has-liquid-cursor .cursor-grab,
+body.has-liquid-cursor .cursor-grabbing {
   cursor: none !important;
 }
 
-body.has-liquid-cursor input,
+body.has-liquid-cursor input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
 body.has-liquid-cursor textarea,
 body.has-liquid-cursor select,
 body.has-liquid-cursor [contenteditable],
@@ -1205,6 +1224,24 @@ select:autofill {
   }
 }
 
+@keyframes sujal-backdrop-drift-a {
+  0% {
+    transform: translate3d(-3%, -2%, 0);
+  }
+  100% {
+    transform: translate3d(4%, 3%, 0);
+  }
+}
+
+@keyframes sujal-backdrop-drift-b {
+  0% {
+    transform: translate3d(3%, 2%, 0);
+  }
+  100% {
+    transform: translate3d(-4%, -3%, 0);
+  }
+}
+
 .sujal-glyph-arcs {
   animation: sujal-glyph-orbit 3.2s linear infinite;
 }
@@ -1217,10 +1254,20 @@ select:autofill {
   animation: sujal-scanner-sweep 1.1s ease-in-out infinite;
 }
 
+.sujal-optical-ribbon-a {
+  animation: sujal-backdrop-drift-a 18s ease-in-out infinite alternate;
+}
+
+.sujal-optical-ribbon-b {
+  animation: sujal-backdrop-drift-b 18s ease-in-out infinite alternate;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sujal-glyph-arcs,
   .sujal-glyph-core,
-  .sujal-scanner-beam {
+  .sujal-scanner-beam,
+  .sujal-optical-ribbon-a,
+  .sujal-optical-ribbon-b {
     animation: none !important;
   }
 }

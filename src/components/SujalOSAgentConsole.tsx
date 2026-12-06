@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowUpRight, Loader2, RotateCcw, Send } from 'lucide-react';
-import LiquidGlass from './LiquidGlass';
+import { GlassButton, GlassCard, GlassTabs } from '@/components/liquid-glass';
 import AgentReplyText from './AgentReplyText';
 import SujalAIGlyph from './SujalAIGlyph';
 import { useRouteTransition } from '../context/RouteTransitionContext';
@@ -44,6 +44,15 @@ export default function SujalOSAgentConsole() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [liveRefract, setLiveRefract] = useState(true);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setLiveRefract(!mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const jumpTimerRef = useRef<number | null>(null);
@@ -184,72 +193,63 @@ export default function SujalOSAgentConsole() {
   const quickPrompts = mode === 'jd_match' ? QUICK_PROMPTS_JD : QUICK_PROMPTS_DEFAULT;
 
   return (
-    <LiquidGlass
-      variant="strong"
-      shape="rounded"
-      interactive={false}
-      className="rounded-3xl p-5 sm:p-7 mb-10 border border-white/[0.12]"
+    <GlassCard
+      material="clear"
+      tint={0.32}
+      blur={1.5}
+      live={liveRefract}
+      className="rounded-3xl p-5 sm:p-7 mb-10"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.08]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.12]">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#14B8A6]/40 bg-[#14B8A6]/12 px-2.5 py-0.5 text-[10px] font-mono uppercase tracking-[0.18em] text-[#99F6E4]">
-              <SujalAIGlyph size={12} animated={loading} className="text-[#99F6E4]" /> Sujal AI Intelligence Console
+          <div className="flex items-center gap-2.5 mb-1.5 flex-wrap">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-emerald-300">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
+              AI
             </span>
-            <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-white/35">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-[#99F6E4]">
+              <SujalAIGlyph size={13} animated={loading} className="text-[#99F6E4]" /> Sujal AI Intelligence Console
+            </span>
+            <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-white/75">
               Multi-Turn · 6-Turn Memory
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-zinc-400 font-body font-light">
+          <p className="text-xs sm:text-sm text-slate-200 font-body font-light">
             Query engineering architecture, inspect live GitHub repos, match job requirements, or dispatch navigation directly.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <div className="inline-flex rounded-full p-1 bg-white/[0.03] border border-white/[0.09]">
-            <button
-              type="button"
-              onClick={() => {
-                playGlassClick();
-                setMode('default');
-              }}
-              className={`rounded-full px-3 py-1 text-[11px] font-mono uppercase tracking-[0.12em] transition-colors cursor-pointer ${
-                mode === 'default'
-                  ? 'bg-white text-black font-semibold'
-                  : 'text-white/60 hover:text-white'
-              }`}
-            >
-              Ask Anything
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                playGlassClick();
-                setMode('jd_match');
-              }}
-              className={`rounded-full px-3 py-1 text-[11px] font-mono uppercase tracking-[0.12em] transition-colors cursor-pointer ${
-                mode === 'jd_match'
-                  ? 'bg-[#2DD4BF] text-[#050507] font-semibold'
-                  : 'text-white/60 hover:text-white'
-              }`}
-            >
-              Role-Fit JD Matcher
-            </button>
-          </div>
+        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+          <GlassTabs<'default' | 'jd_match'>
+            aria-label="Agent console mode"
+            size="sm"
+            value={mode}
+            onValueChange={(nextMode) => {
+              playGlassClick();
+              setMode(nextMode);
+            }}
+            highlightClassName="bg-[#1e222a] ring-1 ring-inset ring-white/20"
+            className="border border-white/[0.12] bg-[#080A0F]/45"
+            options={[
+              { value: 'default', label: 'Ask Anything' },
+              { value: 'jd_match', label: 'Role-Fit JD' },
+            ]}
+          />
 
           {turns.length > 0 && (
-            <button
-              type="button"
+            <GlassButton
+              size="sm"
+              tint={0.35}
               aria-label="Reset AI conversation"
               onClick={() => {
                 playGlassClick();
                 setTurns([]);
                 setError('');
               }}
-              className="w-8 h-8 rounded-full border border-white/[0.1] bg-white/[0.03] hover:bg-white/[0.08] flex items-center justify-center text-white/65 hover:text-white transition-colors cursor-pointer"
+              className="w-8 !px-0 text-white/85"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-            </button>
+              <RotateCcw />
+            </GlassButton>
           )}
         </div>
       </div>
@@ -261,7 +261,7 @@ export default function SujalOSAgentConsole() {
       >
         {turns.length === 0 ? (
           <div className="py-4 space-y-3">
-            <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-white/40">
+            <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-white/75">
               {mode === 'jd_match'
                 ? 'Select a sample stack or paste a job description below:'
                 : 'Quick intelligence queries:'}
@@ -272,7 +272,7 @@ export default function SujalOSAgentConsole() {
                   key={prompt}
                   type="button"
                   onClick={() => void submitPrompt(prompt)}
-                  className="rounded-full border border-white/[0.1] bg-white/[0.03] hover:bg-white/[0.08] hover:border-white/[0.22] px-3.5 py-1.5 text-xs font-body text-white/85 hover:text-white transition-all cursor-pointer text-left inline-flex items-center gap-2"
+                  className="rounded-full border border-white/[0.16] bg-white/[0.06] hover:bg-white/[0.12] hover:border-white/[0.28] px-3.5 py-1.5 text-xs font-body text-white/90 hover:text-white transition-all cursor-pointer text-left inline-flex items-center gap-2"
                 >
                   <SujalAIGlyph size={12} className="text-[#99F6E4]" />
                   <span>{prompt}</span>
@@ -377,17 +377,19 @@ export default function SujalOSAgentConsole() {
               ? 'Paste job description, role requirements, or tech stack...'
               : 'Ask about Sujal’s architecture, live GitHub activity, or availability...'
           }
-          className="flex-1 rounded-full bg-white/[0.04] border border-white/[0.1] focus:border-[#14B8A6]/50 px-4 py-2.5 text-sm text-white placeholder-white/35 font-body focus:outline-none transition-colors [color-scheme:dark]"
+          className="flex-1 rounded-full bg-[#0B0D12]/80 border border-white/[0.16] focus:border-[#14B8A6]/60 px-4 py-2.5 text-sm text-white placeholder:text-white/50 font-body focus:outline-none transition-colors [color-scheme:dark]"
         />
-        <button
+        <GlassButton
           type="submit"
+          size="md"
+          material="tinted"
+          icon={<Send />}
           disabled={loading || !input.trim()}
-          className="bg-white text-black rounded-full px-4 sm:px-5 py-2.5 text-xs font-semibold inline-flex items-center gap-1.5 hover:scale-[1.03] active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed transition-all cursor-pointer"
+          className="bg-white text-black font-semibold shadow-sm"
         >
-          <span>Send</span>
-          <Send className="w-3.5 h-3.5" />
-        </button>
+          Send
+        </GlassButton>
       </form>
-    </LiquidGlass>
+    </GlassCard>
   );
 }
