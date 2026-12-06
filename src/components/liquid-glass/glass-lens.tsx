@@ -160,9 +160,11 @@ export type GlassLensProps = {
   /** The selected value (any change slides the lens). `null` = nothing selected. */
   value: string | number | null
   disabled?: boolean
+  landingGlow?: boolean
+  darkObsidian?: boolean
 }
 
-export function GlassLens({ value, disabled = false }: GlassLensProps) {
+export function GlassLens({ value, disabled = false, landingGlow = true, darkObsidian = false }: GlassLensProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const syncRef = useRef<((slide: boolean) => void) | null>(null)
 
@@ -299,7 +301,7 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
         // The lens stays clear until it is within 6 % of an option's width from its target.
         const traveling = dragX === null && Math.hypot(mx.x - goal.x, my.x - goal.y) > target.w * 0.06
         // A lens that arrives by itself is lit softly as it lands (the engine's rule, above GLOW).
-        if (wasTraveling && !traveling && !pressed && !apart && !leaving) engine.light(view, { brief: true })
+        if (landingGlow && wasTraveling && !traveling && !pressed && !apart && !leaving) engine.light(view, { brief: true })
         wasTraveling = traveling
         // Glass apart from the selection stays clear, on its way out too.
         const open = pressed || traveling || apart
@@ -363,7 +365,20 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
           strength: pc,
           color,
           surface,
-          edgeClear: 0,
+          edgeClear: darkObsidian ? 0.1 : 0,
+          border: darkObsidian ? [1, 1, 1] : undefined,
+          borderAlpha: darkObsidian ? lerp(0.16, 0.08, pc) : undefined,
+          borderWidth: darkObsidian ? 1 : undefined,
+          tune: darkObsidian
+            ? {
+                rim: 0.72,
+                fresnel: 0.24,
+                reflection: 0.16,
+                caustic: 0.1,
+                mirror: 0.22,
+                inner: 0.6,
+              }
+            : undefined,
           refraction: {
             paint: (back, front) => {
               back.translate(padX, padTop)
@@ -376,12 +391,12 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
             refract: lerp(6, 37, pc) * OPTICS * lerp(0.06, 1, pc),
             magnify: 0.12 * pc,
             dispersion: 0.12 * pc,
-            blurCenter: lerp(0.35, 4, frost),
-            blurEdge: lerp(2.2, 4, frost),
+            blurCenter: darkObsidian ? lerp(0.15, 0.75, frost) : lerp(0.35, 4, frost),
+            blurEdge: darkObsidian ? lerp(0.7, 1.35, frost) : lerp(2.2, 4, frost),
             frost,
           },
           cursorLight: true,
-          pointerLight: true,
+          pointerLight: darkObsidian ? false : true,
           // What the lens's rim mirrors while it travels (clear): the page around the options.
           reflection: {
             height: tall,
@@ -602,7 +617,7 @@ export function GlassLens({ value, disabled = false }: GlassLensProps) {
       delete root.dataset.glassMoving
       delete root.dataset.glassTraveling
     }
-  }, [disabled])
+  }, [disabled, landingGlow, darkObsidian])
 
   useEffect(() => {
     syncRef.current?.(true)

@@ -360,7 +360,7 @@ export default function Navbar() {
             onMouseLeave={() => setHoveredSection(null)}
             className="relative isolate inline-flex items-center gap-1 rounded-full bg-[#080A0F]/45 backdrop-blur-md border border-white/[0.12] p-1 shadow-[0_12px_36px_rgba(0,0,0,0.5)]"
           >
-            <GlassLens value={lensTarget} />
+            <GlassLens value={lensTarget} landingGlow={false} darkObsidian />
 
             {navLinks.map((link) => {
               const isSelected = lensTarget === link.target;
@@ -397,7 +397,7 @@ export default function Navbar() {
                     <span
                       aria-hidden="true"
                       data-glass-highlight=""
-                      className="pointer-events-none absolute inset-0 rounded-full bg-[#1e222a] ring-1 ring-inset ring-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] [[data-glass-moving]_&]:opacity-0"
+                      className="pointer-events-none absolute inset-0 rounded-full bg-[#181B23] ring-1 ring-inset ring-white/[0.16] [[data-glass-moving]_&]:opacity-0"
                     />
                   )}
                   <span className="relative z-20">{link.name}</span>
