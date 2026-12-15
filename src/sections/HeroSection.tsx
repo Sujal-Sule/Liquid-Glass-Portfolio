@@ -9,12 +9,17 @@ import TelemetryScramble from '../components/TelemetryScramble';
 import { useSmoothScroll } from '../context/SmoothScrollContext';
 import { usePreloader } from '../context/PreloaderContext';
 import { usePerformance } from '../context/PerformanceContext';
+import {
+  BRIGHT_SWEEP_COLORS,
+  prepareResumePdfDownload,
+  triggerPreparedPdfDownload,
+  useResumeDownloadSweep,
+  type PreparedResumeDownload,
+} from '../hooks/useResumeDownloadSweep';
 import { gsap } from '../lib/gsapSetup';
 import { forceMountSection, scheduleIdle3DPreload } from '../lib/sectionPrewarm';
 
 const HeroObsidianCanvas = lazy(() => import('../components/HeroObsidianCanvas'));
-
-const resumeUrl = import.meta.env.VITE_RESUME_URL || '/Sujal_Sule_Resume.pdf';
 
 const fadeInUp = {
   initial: { opacity: 0, y: 20 },
@@ -61,6 +66,8 @@ export default function HeroSection() {
   const { scrollToSection } = useSmoothScroll();
   const { isPreloaderDone, markHeroReady } = usePreloader();
   const { tier, isEvaluated } = usePerformance();
+  const { warmDownloadSweep } = useResumeDownloadSweep();
+  const heroResumeDownloadRef = useRef<PreparedResumeDownload | null>(null);
   const [isInView, setIsInView] = useState(true);
   const [webglFailed, setWebglFailed] = useState(false);
   const [canUseCanvas, setCanUseCanvas] = useState(true);
@@ -166,18 +173,6 @@ export default function HeroSection() {
     observer.observe(el);
     return () => observer.disconnect();
   }, [canUseCanvas, webglFailed]);
-
-  const handleDownloadResume = async () => {
-    await new Promise((resolve) => window.setTimeout(resolve, 420));
-    const link = document.createElement('a');
-    link.href = resumeUrl;
-    link.download = 'Sujal_Sule_Resume.pdf';
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
 
   return (
     <section
@@ -285,15 +280,34 @@ export default function HeroSection() {
             <GlassActionButton
               size="lg"
               material="tinted"
+              data-glass-tone="light"
               icon={<Download />}
-              pendingLabel="Preparing PDF"
-              successLabel="Resume Opened"
-              resetAfter={2600}
+              pendingLabel="Downloading"
+              successLabel="Downloaded"
+              resetAfter={2200}
+              data-cursor="pointer"
               data-cursor-magnetic=""
-              onAction={handleDownloadResume}
-              className="bg-white text-black font-semibold"
+              onPointerEnter={(e) => warmDownloadSweep(e.currentTarget, 'center')}
+              onAction={async () => {
+                heroResumeDownloadRef.current?.revoke();
+                heroResumeDownloadRef.current = await prepareResumePdfDownload();
+              }}
+              onActionError={() => {
+                heroResumeDownloadRef.current?.revoke();
+                heroResumeDownloadRef.current = null;
+              }}
+              sweep={{
+                from: 'center',
+                colors: BRIGHT_SWEEP_COLORS,
+                onComplete: () => {
+                  const prepared = heroResumeDownloadRef.current;
+                  heroResumeDownloadRef.current = null;
+                  triggerPreparedPdfDownload(prepared);
+                },
+              }}
+              className="bg-white text-neutral-950 font-semibold"
             >
-              Download Resume (PDF)
+              Download Résumé (PDF)
             </GlassActionButton>
 
             <GlassButton

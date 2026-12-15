@@ -921,6 +921,7 @@ uniform float uBorderWidth, uBorderAlpha;
 // An outline (GlassLens.outline): its colour and opacity, and its width.
 uniform vec4 uOutline;
 uniform float uOutlineWidth;
+uniform float uDarkGlassFloor;
 uniform sampler2D uBack, uFront;
 uniform float uTextured, uRefract, uMag, uDisp, uBlurCenter, uBlurEdge, uBlurShift, uFrost, uFrostBlur, uFrostMix;
 uniform float uFrostEdge, uSaturation, uBendCurve, uEdgeBand;
@@ -1594,6 +1595,11 @@ void main() {
   }
   // ...and the line of a blob with its own glass, in its own shade.
   glass = mix(glass, vec3(uBlobLine.w), smoothstep(-uBlobLine.x - aa, -uBlobLine.x + aa, dist) * uBlobLine.y * own);
+  if (uDarkGlassFloor > 0.5) {
+    glass = mix(glass, vec3(1.0), 0.06);
+    float innerRim = smoothstep(-1.1 * uCssPx - aa, -1.1 * uCssPx + aa, dist);
+    glass = mix(glass, vec3(1.0), 0.14 * innerRim);
+  }
   vec4 col = mix(outsideCol, vec4(clamp(glass, 0.0, 1.0), 1.0), mask * cover);
   // Front layer (selected labels) sits on the frosted pill and fades as the lens clears.
   vec4 fg = texture(uFront, gl_FragCoord.xy / uSize) * mask * cover * uFrost * step(0.5, uTextured);
@@ -2647,6 +2653,8 @@ function createEngine(): GlassEngine | null {
     set('uBorderWidth', m.border ? (Math.max(0, m.borderWidth ?? 1) + outlined) / unit : 0)
     set('uOutline', ...(m.outline?.color ?? m.color), outlined ? clamp(m.outline!.alpha) : 0)
     set('uOutlineWidth', outlined / unit)
+    const isDarkClear = Boolean(r && r.frost > 0 && hostOf(v)?.dataset.glassTone === 'dark')
+    set('uDarkGlassFloor', isDarkClear ? 1 : 0)
     set('uBorderAlpha', clamp(m.borderAlpha ?? 1))
     const { aim, mix: lightMix } = aimOf(m)
     set('uLightDir', Math.cos(aim), Math.sin(aim))
@@ -3112,6 +3120,30 @@ function createEngine(): GlassEngine | null {
   })
   new MutationObserver(invalidateAll).observe(document.body, { attributes: true, attributeFilter: ['data-theme'], subtree: true })
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', invalidateAll)
+  const markVisibleDirty = () => {
+    for (const v of views) {
+      if (!v.visible) continue
+      v.dirty = true
+      v.repaint = true
+    }
+    wake()
+  }
+  let scrollThrottleAt = 0
+  let scrollSettleTimer: number | null = null
+  const onWindowScroll = () => {
+    const now = performance.now()
+    if (now - scrollThrottleAt >= 80) {
+      scrollThrottleAt = now
+      markVisibleDirty()
+    }
+    if (scrollSettleTimer !== null) window.clearTimeout(scrollSettleTimer)
+    scrollSettleTimer = window.setTimeout(() => {
+      scrollSettleTimer = null
+      markVisibleDirty()
+    }, 125)
+  }
+  window.addEventListener('scroll', onWindowScroll, { passive: true, capture: true })
+  window.addEventListener('sujal:glass-invalidate', markVisibleDirty)
   // A radial bend scales with the viewport.
   let resizeTimer: number | null = null
   const onWindowResize = () => {
@@ -3124,6 +3156,12 @@ function createEngine(): GlassEngine | null {
   window.addEventListener('resize', onWindowResize, { passive: true })
   glCanvas.addEventListener('webglcontextlost', () => {
     if (activeInvalidateAll === invalidateAll) activeInvalidateAll = null
+    window.removeEventListener('scroll', onWindowScroll, { capture: true })
+    window.removeEventListener('sujal:glass-invalidate', markVisibleDirty)
+    if (scrollSettleTimer !== null) {
+      window.clearTimeout(scrollSettleTimer)
+      scrollSettleTimer = null
+    }
     if (resizeTimer !== null) {
       window.clearTimeout(resizeTimer)
       resizeTimer = null

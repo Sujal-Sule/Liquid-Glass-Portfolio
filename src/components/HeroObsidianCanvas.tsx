@@ -31,7 +31,7 @@ import {
   vec2,
   vec3,
 } from 'three/tsl';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { createWebGPURenderer } from '../lib/createWebGPURenderer';
 import { usePreloader } from '../context/PreloaderContext';
 import { usePerformance } from '../context/PerformanceContext';
@@ -44,14 +44,20 @@ interface HeroObsidianCanvasProps {
 
 function ObsidianSilkPlane({
   containerRef,
+  isInView,
+  isHidden,
   onFirstFrame,
 }: {
   containerRef: RefObject<HTMLElement | null>;
+  isInView: boolean;
+  isHidden: boolean;
   onFirstFrame: () => void;
 }) {
+  const { invalidate, advance } = useThree();
   const pointerRef = useRef({ x: 0, y: 0 });
   const dampedPointerRef = useRef({ x: 0, y: 0 });
   const notifiedFirstFrameRef = useRef(false);
+  const wasActiveRef = useRef(isInView && !isHidden);
 
   const { geometry, material, uMouse } = useMemo(() => {
     const geom = new PlaneGeometry(18, 11, 84, 54);
@@ -154,6 +160,30 @@ function ObsidianSilkPlane({
     };
   }, [containerRef]);
 
+  useEffect(() => {
+    const isActive = isInView && !isHidden;
+    const reentered = isActive && !wasActiveRef.current;
+    wasActiveRef.current = isActive;
+    if (!reentered) return;
+
+    invalidate();
+    let cancelled = false;
+    const rafId = window.requestAnimationFrame(() => {
+      if (cancelled) return;
+      try {
+        advance(performance.now());
+      } catch {
+        // noop while renderer initializes
+      }
+      window.dispatchEvent(new CustomEvent('sujal:glass-invalidate'));
+    });
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [isInView, isHidden, invalidate, advance]);
+
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     dampedPointerRef.current.x = MathUtils.damp(
@@ -195,12 +225,14 @@ export default function HeroObsidianCanvas({ containerRef, isInView }: HeroObsid
       <Canvas
         frameloop={isInView && !isHidden ? 'always' : 'never'}
         dpr={tier === 'medium' ? 1 : [1, 1.5]}
-        gl={createWebGPURenderer}
+        gl={(props) => createWebGPURenderer(props, { preserveDrawingBuffer: true })}
         camera={{ position: [0, 0, 5.5], fov: 42 }}
         style={{ width: '100%', height: '100%', pointerEvents: 'none' }}
       >
         <ObsidianSilkPlane
           containerRef={containerRef}
+          isInView={isInView}
+          isHidden={isHidden}
           onFirstFrame={() => {
             setHasFirstFrame(true);
             markHeroReady();

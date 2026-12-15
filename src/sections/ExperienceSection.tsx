@@ -163,9 +163,12 @@ export default function ExperienceSection() {
       aria-label="Experience and Leadership"
       className="relative overflow-x-clip"
     >
-      <div className="relative z-10 w-full max-w-[1360px] mx-auto px-6 md:px-10 py-28">
-        <div className="grid grid-cols-1 lg:grid-cols-[4fr_8fr] gap-12 lg:gap-16 items-start">
-          <div className="lg:sticky lg:top-32 space-y-6">
+      <div className="relative z-10 w-full max-w-[1360px] mx-auto px-6 md:px-10 pt-16 sm:pt-20 pb-20 sm:pb-24">
+        <div
+          data-nav-anchor=""
+          className="grid grid-cols-1 lg:grid-cols-[4fr_8fr] gap-12 lg:gap-16 items-start"
+        >
+          <div className="lg:sticky lg:top-24 space-y-6">
             <div>
               <div className="mb-4">
                 <TelemetryScramble

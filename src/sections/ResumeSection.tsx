@@ -1,6 +1,8 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
+  Check,
+  Download,
   ExternalLink,
   FileDown,
   FileText,
@@ -14,6 +16,7 @@ import EditorialHeading from '../components/EditorialHeading';
 import LiquidGlass from '../components/LiquidGlass';
 import TelemetryScramble from '../components/TelemetryScramble';
 import { useSound } from '../context/SoundContext';
+import { useResumeDownloadSweep } from '../hooks/useResumeDownloadSweep';
 import { resumeData } from '../data/resume';
 
 const PdfCanvasViewer = lazy(() => import('../components/PdfCanvasViewer'));
@@ -35,6 +38,7 @@ const CORE_STACK = [
 
 export default function ResumeSection() {
   const { playGlassClick } = useSound();
+  const { isDownloaded, warmDownloadSweep, triggerResumeDownload } = useResumeDownloadSweep();
   const [viewerMode, setViewerMode] = useState<ResumeViewerMode>('normal');
   const [shouldMountPdf, setShouldMountPdf] = useState(false);
   const viewerContainerRef = useRef<HTMLDivElement>(null);
@@ -69,7 +73,7 @@ export default function ResumeSection() {
     <section
       id="resume"
       aria-label="Curriculum Vitae and Résumé"
-      className="relative py-20 sm:py-28 px-6 sm:px-8 md:px-12 xl:px-16 overflow-x-clip"
+      className="relative pt-16 sm:pt-20 pb-16 sm:pb-20 px-6 sm:px-8 md:px-12 xl:px-16 overflow-x-clip"
     >
       <div
         aria-hidden="true"
@@ -81,7 +85,7 @@ export default function ResumeSection() {
       />
 
       <div className="relative z-10 w-full max-w-7xl mx-auto">
-        <div className="mb-10 sm:mb-12 max-w-2xl">
+        <div data-nav-anchor="" className="mb-8 sm:mb-10 max-w-2xl">
           <div className="mb-4">
             <TelemetryScramble
               text="// CURRICULUM VITAE"
@@ -212,18 +216,21 @@ export default function ResumeSection() {
 
               <div className="pt-1">
                 <GlassButton
-                  asChild
                   size="lg"
                   material="tinted"
-                  icon={<FileDown />}
+                  data-glass-tone="light"
+                  icon={isDownloaded ? <Check /> : <Download />}
+                  aria-label={isDownloaded ? 'Downloaded' : 'Download Résumé (PDF)'}
                   data-cursor="pointer"
                   data-cursor-magnetic=""
-                  onClick={() => playGlassClick()}
-                  className="bg-white text-black font-semibold w-full justify-center"
+                  onPointerEnter={(e) => warmDownloadSweep(e.currentTarget, 'top')}
+                  onClick={(e) => {
+                    playGlassClick();
+                    void triggerResumeDownload(e.currentTarget, { from: 'top', colors: null });
+                  }}
+                  className="bg-white text-neutral-950 font-semibold w-full justify-center"
                 >
-                  <a href={resumeData.pdfPath} download={resumeData.pdfFileName}>
-                    Download Resume (PDF)
-                  </a>
+                  {isDownloaded ? 'Downloaded' : 'Download Résumé (PDF)'}
                 </GlassButton>
               </div>
             </LiquidGlass>
@@ -235,7 +242,7 @@ export default function ResumeSection() {
               refraction="none"
               className="w-full h-full lg:min-h-[680px] rounded-[28px] p-3 sm:p-4 border border-white/[0.12] shadow-[0_24px_80px_rgba(0,0,0,0.58)] flex flex-col"
             >
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 px-1 shrink-0">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 px-1 border-b border-white/[0.08] shrink-0">
                 <GlassTabs<ResumeViewerMode>
                   aria-label="Résumé display mode"
                   value={viewerMode}
@@ -255,24 +262,27 @@ export default function ResumeSection() {
                 />
 
                 <GlassButton
-                  asChild
                   size="sm"
-                  tint={0.35}
-                  icon={<FileDown />}
+                  material="tinted"
+                  data-glass-tone="light"
+                  icon={isDownloaded ? <Check /> : <Download />}
+                  aria-label={isDownloaded ? 'Downloaded' : 'Download'}
                   data-cursor="pointer"
-                  onClick={() => playGlassClick()}
-                  className="h-9 px-4 text-white"
+                  onPointerEnter={(e) => warmDownloadSweep(e.currentTarget, 'top')}
+                  onClick={(e) => {
+                    playGlassClick();
+                    void triggerResumeDownload(e.currentTarget, { from: 'top', colors: null });
+                  }}
+                  className="h-9 px-4 bg-white text-neutral-950 font-semibold"
                 >
-                  <a href={resumeData.pdfPath} download={resumeData.pdfFileName}>
-                    Download / Print PDF
-                  </a>
+                  {isDownloaded ? 'Downloaded' : 'Download'}
                 </GlassButton>
               </div>
 
               <div className="relative flex-1 min-h-[560px] sm:min-h-[640px] lg:min-h-[580px]">
                 <div
                   data-lenis-prevent=""
-                  className="h-[560px] sm:h-[640px] lg:h-full lg:absolute lg:inset-0 rounded-2xl border border-white/[0.1] bg-[#0B0D12] overflow-y-auto overscroll-contain p-2.5 sm:p-3.5"
+                  className="h-[560px] sm:h-[640px] lg:h-full lg:absolute lg:inset-0 rounded-xl overflow-y-auto overscroll-contain py-3"
                 >
                 {viewerMode === 'normal' ? (
                   shouldMountPdf ? (
@@ -299,7 +309,7 @@ export default function ResumeSection() {
                   <article
                     data-cursor-surface="light"
                     aria-label="Interactive ATS Résumé document"
-                    className="rounded-xl bg-white text-neutral-900 p-6 sm:p-8 md:p-10 shadow-sm border border-neutral-200"
+                    className="rounded-xl bg-white text-neutral-900 p-6 sm:p-8 md:p-10 shadow-[0_12px_40px_rgba(0,0,0,0.35)] border border-neutral-200/80"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-neutral-200">
                       <div>
@@ -506,7 +516,7 @@ export default function ResumeSection() {
                 </div>
               </div>
 
-              <div className="mt-auto pt-3 px-2 flex flex-wrap items-center justify-between gap-2 text-xs font-body text-white/75 shrink-0">
+              <div className="mt-auto pt-3 px-2 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-xs font-body text-white/75 shrink-0">
                 <span>{resumeData.pdfFileName}</span>
                 <div className="flex items-center gap-4">
                   <a
@@ -519,15 +529,23 @@ export default function ResumeSection() {
                     <span>Open in Tab</span>
                     <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                   </a>
-                  <a
-                    href={resumeData.pdfPath}
-                    download={resumeData.pdfFileName}
+                  <button
+                    type="button"
                     data-cursor="pointer"
-                    className="inline-flex items-center gap-1.5 text-white hover:text-[#99F6E4] transition-colors font-mono uppercase tracking-[0.12em]"
+                    onPointerEnter={(e) => warmDownloadSweep(e.currentTarget, 'top')}
+                    onClick={(e) => {
+                      playGlassClick();
+                      void triggerResumeDownload(e.currentTarget, { from: 'top', colors: null });
+                    }}
+                    className="inline-flex items-center gap-1.5 text-white hover:text-[#99F6E4] transition-colors font-mono uppercase tracking-[0.12em] cursor-pointer"
                   >
-                    <span>Download</span>
-                    <FileDown className="w-3.5 h-3.5" aria-hidden="true" />
-                  </a>
+                    <span>{isDownloaded ? 'Downloaded' : 'Download'}</span>
+                    {isDownloaded ? (
+                      <Check className="w-3.5 h-3.5 text-[#99F6E4]" aria-hidden="true" />
+                    ) : (
+                      <FileDown className="w-3.5 h-3.5" aria-hidden="true" />
+                    )}
+                  </button>
                 </div>
               </div>
             </LiquidGlass>

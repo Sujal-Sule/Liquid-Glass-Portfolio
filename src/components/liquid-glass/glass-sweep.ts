@@ -617,7 +617,7 @@ function paletteOf(colors: readonly string[] | null, pal: (typeof SWEEP)['palett
   return { colors: [0, 1, 2, 3, 4, 5, 6].map((i) => at(i / 7)), ahead: blend(at(0.2), [255, 255, 255], 0.45), behind: blend(at(0.7), [0, 0, 0], 0.3) }
 }
 
-type WaveTurn = Pick<SweepOptions, 'keep' | 'under' | 'span' | 'above' | 'work' | 'change'> & {
+type WaveTurn = Pick<SweepOptions, 'keep' | 'under' | 'span' | 'above' | 'work' | 'change' | 'onComplete'> & {
   point: { x: number; y: number }
   S: typeof SWEEP
   from: SweepFrom
@@ -628,7 +628,13 @@ type WaveTurn = Pick<SweepOptions, 'keep' | 'under' | 'span' | 'above' | 'work' 
 }
 
 /** The page turns behind the wave: the lean and the blow are the band's own, to the number; what crosses the screen after them is the wave. */
-function turnBehindWave({ point, keep, under, span, above, work, change, S, from, colors, taken, engine, w }: WaveTurn) {
+function turnBehindWave({ point, keep, under, span, above, work, change, onComplete, S, from, colors, taken, engine, w }: WaveTurn) {
+  let completed = false
+  const notifyComplete = () => {
+    if (completed) return
+    completed = true
+    onComplete?.()
+  }
   playing = true
   // What was pressed takes no second press until the page has turned. (It gets the focus back if it had it.)
   const pressed = keep instanceof HTMLElement ? keep : null
@@ -850,6 +856,7 @@ function turnBehindWave({ point, keep, under, span, above, work, change, S, from
   }
 
   const finish = () => {
+    const didRun = phase === 'run'
     lean?.end()
     lean = null
     sunk.end()
@@ -859,6 +866,7 @@ function turnBehindWave({ point, keep, under, span, above, work, change, S, from
     canvas.remove()
     playing = false
     giveBack()
+    if (didRun) notifyComplete()
   }
   // (The page is given the time it takes to lean in, however soon the work is done.)
   Promise.all([work, wait(S.gather)]).then(after).then(
@@ -907,6 +915,9 @@ function turnBehindWave({ point, keep, under, span, above, work, change, S, from
       }
       const since = time - runAt
       const p = clamp(since / (total * 1000))
+      if (p >= 0.92 || (front.hasCleared && time - began >= 4400)) {
+        notifyComplete()
+      }
       // The wave leaves and the page is let go: what the blow drew in springs back as the front opens.
       const go = Math.max(0, 1 - since / Math.max(1, S.letGo)) ** 2
       gather = breakFrom * go
@@ -1093,13 +1104,15 @@ export type SweepOptions = {
   work: Promise<unknown>
   /** Turns the page. It runs inside the view transition, so what it returns is waited for (200 ms at most). */
   change: () => unknown
+  /** Runs when the wave finishes crossing the screen (inside transient user activation when possible). */
+  onComplete?: () => void
 }
 
 /**
  * Turns the page behind a band. `false` when nothing plays (reduced motion, no WebGL, no view
  * transitions, a hidden page, or a sweep already on the screen): `change` is not called then.
  */
-export function sweepPage({ at: point, keep, under = keep, span, above, tune, work, change, ...own }: SweepOptions): boolean {
+export function sweepPage({ at: point, keep, under = keep, span, above, tune, work, change, onComplete, ...own }: SweepOptions): boolean {
   /** The numbers of this turn: `SWEEP`'s, with what this call brings of its own. */
   const S = { ...SWEEP, ...tune }
   const from = own.from ?? S.from
@@ -1110,11 +1123,17 @@ export function sweepPage({ at: point, keep, under = keep, span, above, tune, wo
   const engine = canSweep() && !playing ? getGlassEngine() : null
   // The wave, where it can be drawn (WebGL2); the band where it cannot.
   const w = engine && S.look === 'wave' ? waveOf() : null
-  if (engine && w) return turnBehindWave({ point, keep, under, span, above, work, change, S, from, colors: given?.length ? given : null, taken, engine, w })
+  if (engine && w) return turnBehindWave({ point, keep, under, span, above, work, change, onComplete, S, from, colors: given?.length ? given : null, taken, engine, w })
   const b = engine && bandOf()
   if (!engine || !b) {
     taken?.lean.end()
     return false
+  }
+  let completed = false
+  const notifyComplete = () => {
+    if (completed) return
+    completed = true
+    onComplete?.()
   }
   playing = true
   // What was pressed takes no second press until the turn is over. (It gets the focus back if it had it.)
@@ -1383,6 +1402,7 @@ export function sweepPage({ at: point, keep, under = keep, span, above, tune, wo
   }
 
   const finish = () => {
+    const didRun = phase === 'run'
     lean?.end()
     lean = null
     sunk.end()
@@ -1393,6 +1413,7 @@ export function sweepPage({ at: point, keep, under = keep, span, above, tune, wo
       pressed.inert = false
       if (focused?.isConnected && document.activeElement === document.body) focused.focus({ preventScroll: true })
     }
+    if (didRun) notifyComplete()
   }
   // (The page is given the time it takes to lean in, however soon the work is done.)
   Promise.all([work, wait(S.gather)]).then(after).then(
@@ -1448,6 +1469,7 @@ export function sweepPage({ at: point, keep, under = keep, span, above, tune, wo
       for (const clip of clips) clip.currentTime = clamp(progress) * 1000
       // Nothing of the old page is left on the screen: the transition ends, and the lean with it.
       if (transition && progress >= gone) leave()
+      if (k >= 0.92) notifyComplete()
       if (k >= 1) {
         finish()
         return false

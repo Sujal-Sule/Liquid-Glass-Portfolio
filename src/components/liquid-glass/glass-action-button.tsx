@@ -71,6 +71,8 @@ export type GlassActionSweep = {
   colors?: readonly string[] | null
   /** Numbers of `SWEEP` for this button's turn alone (a palette of its own, say), as `sweepPage` takes them. `from` and `colors` win over it. */
   tune?: Partial<typeof SWEEP>
+  /** Fires right as the Sweep wave finishes crossing (or immediately on fallback). */
+  onComplete?: () => void
 }
 
 export type GlassActionButtonProps = {
@@ -284,8 +286,11 @@ export function GlassActionButton({
     // ring, as a filled button is, it would be a hole of the page's colour in the band.
     const from = sweepFrom(host, turn.from)
     if (material === 'clear') from.under = null
-    if (sweepPage({ ...from, colors: turn.colors, tune: turn.tune, work, change })) work.catch(fail)
-    else work.then(change, fail)
+    if (sweepPage({ ...from, colors: turn.colors, tune: turn.tune, work, change, onComplete: turn.onComplete })) work.catch(fail)
+    else work.then(() => {
+      change()
+      turn.onComplete?.()
+    }, fail)
   }
 
   const swap = touched ? { 'data-glass-in': '' } : {}

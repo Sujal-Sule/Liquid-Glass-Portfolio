@@ -167,8 +167,11 @@ export default function AboutSection() {
       aria-label="About Sujal Sule"
       className="relative overflow-x-clip w-full"
     >
-      <div className="relative z-10 w-full max-w-[1360px] mx-auto px-6 md:px-10 py-28">
-        <div className="grid grid-cols-1 lg:grid-cols-[5fr_7fr] gap-12 lg:gap-16 items-center">
+      <div className="relative z-10 w-full max-w-[1360px] mx-auto px-6 md:px-10 pt-16 sm:pt-20 pb-20 sm:pb-24">
+        <div
+          data-nav-anchor=""
+          className="grid grid-cols-1 lg:grid-cols-[5fr_7fr] gap-12 lg:gap-16 items-center"
+        >
           <div
             ref={tiltStageRef}
             data-about-clip

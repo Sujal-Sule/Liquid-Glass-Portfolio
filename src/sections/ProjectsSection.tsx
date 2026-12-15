@@ -531,9 +531,23 @@ export default function ProjectsSection() {
   const hideDomImages = canUseWebGLOverlay && webglReady;
 
   return (
-    <section id="archives" ref={sectionRef} aria-label="Featured Projects" className="relative bg-[#050507]">
+    <section id="archives" ref={sectionRef} aria-label="Featured Projects" className="relative">
       {showHorizontalStage && (
-        <div ref={pinStageRef} className="hidden lg:block relative h-screen w-full overflow-hidden bg-[#050507]">
+        <div
+          ref={pinStageRef}
+          data-projects-pin-stage=""
+          className="hidden lg:block relative h-screen w-full overflow-hidden"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-0 bg-[#050507]/85"
+            style={{
+              WebkitMaskImage:
+                'linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%)',
+              maskImage:
+                'linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%)',
+            }}
+          />
           {canUseWebGLOverlay && shouldLoadOverlay && (
             <WebGLOverlayBoundary
               onError={() => {
@@ -780,9 +794,9 @@ export default function ProjectsSection() {
         </div>
       )}
 
-      <div className={`${showHorizontalStage ? 'lg:hidden' : 'block'} relative py-16 sm:py-24 px-6 sm:px-8 md:px-16`}>
+      <div className={`${showHorizontalStage ? 'lg:hidden' : 'block'} relative pt-16 sm:pt-20 pb-14 sm:pb-18 px-6 sm:px-8 md:px-16`}>
         <div className="relative z-10 container mx-auto">
-          <div className="mb-10 sm:mb-14">
+          <div data-nav-anchor="" className="mb-10 sm:mb-14">
             <div className="mb-4">
               <TelemetryScramble
                 text="// ARCHIVES"
@@ -901,7 +915,7 @@ export default function ProjectsSection() {
         </div>
       </div>
 
-      <div className="relative py-16 sm:py-24 px-6 sm:px-8 md:px-16 lg:px-20 border-t border-white/5 overflow-x-clip">
+      <div className="relative py-14 sm:py-20 px-6 sm:px-8 md:px-16 lg:px-20 overflow-x-clip">
         <div className="container mx-auto max-w-7xl">
           <div className="mb-6 sm:mb-8 flex items-center gap-3">
             <div className="w-8 h-8 sm:w-10 sm:h-10 liquid-glass rounded-xl flex items-center justify-center">

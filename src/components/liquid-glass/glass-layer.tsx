@@ -1268,7 +1268,16 @@ export function GlassLayer({
       view.repaint = true
       engine.wake()
     }
-    if (clear) addEventListener('scroll', onScroll, { passive: true, capture: true })
+    const onInvalidateSnapshot = () => {
+      if (!view.visible) return
+      page.stale = true
+      view.repaint = true
+      dirty()
+    }
+    if (clear) {
+      addEventListener('scroll', onScroll, { passive: true, capture: true })
+      window.addEventListener('sujal:glass-invalidate', onInvalidateSnapshot)
+    }
     engine.add(view)
 
     return () => {
@@ -1280,6 +1289,7 @@ export function GlassLayer({
       host.removeEventListener('glass-measure', dirty)
       mo.disconnect()
       removeEventListener('scroll', onScroll, { capture: true })
+      window.removeEventListener('sujal:glass-invalidate', onInvalidateSnapshot)
       target.removeEventListener('pointerdown', onDown)
       target.removeEventListener('pointerup', onUp)
       target.removeEventListener('pointercancel', onUp)

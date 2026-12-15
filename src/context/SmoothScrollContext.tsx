@@ -26,6 +26,26 @@ interface SmoothScrollContextValue {
   refresh: () => void;
 }
 
+const ANCHORED_SECTION_IDS = new Set([
+  'about',
+  'experience',
+  'stack',
+  'hackathons',
+  'resume',
+]);
+
+const NAV_LANDING_TOP_PX = 96;
+
+interface ActiveJumpState {
+  el: HTMLElement;
+  explicitOffset?: number;
+  aimedY: number;
+  endTimeMs: number;
+  lastCheckMs: number;
+  refreshedArchives: boolean;
+  onComplete?: () => void;
+}
+
 const SmoothScrollContext = createContext<SmoothScrollContextValue>({
   lenis: null,
   scrollToSection: () => {},
@@ -40,33 +60,140 @@ export function useSmoothScroll() {
 export function SmoothScrollProvider({ children }: { children: ReactNode }) {
   const [lenis, setLenis] = useState<Lenis | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
+  const activeJumpRef = useRef<ActiveJumpState | null>(null);
   const [locked, setLocked] = useState(false);
   const prevLockedRef = useRef(false);
   const { pathname } = useLocation();
   const prevPathnameRef = useRef(pathname);
+
+  const measureSectionTargetY = useCallback(
+    (el: HTMLElement, explicitOffset?: number, allowRefresh = false): number => {
+      if (el.id === 'portfolio') {
+        return 0;
+      }
+
+      const isDesktop = window.matchMedia('(min-width: 1024px)').matches;
+
+      if (el.id === 'expertise' && isDesktop) {
+        const scrollable = el.offsetHeight - window.innerHeight;
+        if (scrollable > 40) {
+          return Math.max(0, el.getBoundingClientRect().top + window.scrollY + scrollable);
+        }
+      }
+
+      if (el.id === 'archives' && isDesktop) {
+        if (allowRefresh) {
+          ScrollTrigger.refresh();
+        }
+        const horizontalTrigger = ScrollTrigger.getById('projects-horizontal');
+        if (horizontalTrigger) {
+          return Math.max(0, horizontalTrigger.start);
+        }
+        const pinStage = el.querySelector<HTMLElement>('[data-projects-pin-stage]') ?? el;
+        return Math.max(0, pinStage.getBoundingClientRect().top + window.scrollY);
+      }
+
+      if (ANCHORED_SECTION_IDS.has(el.id) || el.id === 'archives') {
+        const anchor = el.querySelector<HTMLElement>('[data-nav-anchor]') ?? el;
+        return Math.max(0, anchor.getBoundingClientRect().top + window.scrollY - NAV_LANDING_TOP_PX);
+      }
+
+      const fallbackOffset = explicitOffset ?? -40;
+      return Math.max(0, el.getBoundingClientRect().top + window.scrollY + fallbackOffset);
+    },
+    [],
+  );
+
+  const scheduleSettleCheck = useCallback(
+    (instance: Lenis, jump: ActiveJumpState) => {
+      window.requestAnimationFrame(() => {
+        if (activeJumpRef.current !== jump) return;
+        const finalY = measureSectionTargetY(
+          jump.el,
+          jump.explicitOffset,
+          jump.el.id === 'archives',
+        );
+        if (Math.abs(finalY - window.scrollY) > 6) {
+          jump.aimedY = finalY;
+          instance.scrollTo(finalY, {
+            duration: 0.25,
+            onComplete: () => {
+              if (activeJumpRef.current === jump) {
+                activeJumpRef.current = null;
+                jump.onComplete?.();
+              }
+            },
+          });
+        } else {
+          activeJumpRef.current = null;
+          jump.onComplete?.();
+        }
+      });
+    },
+    [measureSectionTargetY],
+  );
 
   useEffect(() => {
     let cancelled = false;
     let instance: Lenis | null = null;
     let updateTicker: ((time: number) => void) | null = null;
     let handleRefresh: (() => void) | null = null;
+    let handleJumpDrift: (() => void) | null = null;
+    let clearOnUserInput: (() => void) | null = null;
 
     const initLenis = () => {
       if (cancelled) return;
-      instance = new Lenis({
+      const lenisInstance = new Lenis({
         lerp: 0.08,
         duration: 1.2,
         smoothWheel: true,
         wheelMultiplier: 0.9,
       });
 
-      lenisRef.current = instance;
-      setLenis(instance);
+      instance = lenisInstance;
+      lenisRef.current = lenisInstance;
+      setLenis(lenisInstance);
 
-      instance.on('scroll', ScrollTrigger.update);
+      lenisInstance.on('scroll', ScrollTrigger.update);
+
+      clearOnUserInput = () => {
+        activeJumpRef.current = null;
+      };
+      window.addEventListener('wheel', clearOnUserInput, { passive: true });
+      window.addEventListener('touchstart', clearOnUserInput, { passive: true });
+
+      handleJumpDrift = () => {
+        const jump = activeJumpRef.current;
+        if (!jump) return;
+
+        const now = performance.now();
+        if (now - jump.lastCheckMs < 110) return;
+        jump.lastCheckMs = now;
+
+        const needsRefresh =
+          jump.el.id === 'archives' && !jump.refreshedArchives && jump.endTimeMs - now < 650;
+        if (needsRefresh) {
+          jump.refreshedArchives = true;
+        }
+
+        const freshY = measureSectionTargetY(jump.el, jump.explicitOffset, needsRefresh);
+        if (Math.abs(freshY - jump.aimedY) > 8) {
+          jump.aimedY = freshY;
+          const remainingSec = Math.max(0.28, (jump.endTimeMs - now) / 1000);
+          lenisInstance.scrollTo(freshY, {
+            duration: remainingSec,
+            onComplete: () => {
+              if (activeJumpRef.current === jump) {
+                scheduleSettleCheck(lenisInstance, jump);
+              }
+            },
+          });
+        }
+      };
+      lenisInstance.on('scroll', handleJumpDrift);
 
       updateTicker = (time: number) => {
-        instance?.raf(time * 1000);
+        lenisInstance.raf(time * 1000);
       };
 
       gsap.ticker.add(updateTicker);
@@ -88,17 +215,23 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
 
     return () => {
       cancelled = true;
+      activeJumpRef.current = null;
       window.cancelAnimationFrame(rafId);
+      if (clearOnUserInput) {
+        window.removeEventListener('wheel', clearOnUserInput);
+        window.removeEventListener('touchstart', clearOnUserInput);
+      }
       if (handleRefresh) window.removeEventListener('load', handleRefresh);
       if (updateTicker) gsap.ticker.remove(updateTicker);
       if (instance) {
         instance.off('scroll', ScrollTrigger.update);
+        if (handleJumpDrift) instance.off('scroll', handleJumpDrift);
         instance.destroy();
       }
       lenisRef.current = null;
       setLenis(null);
     };
-  }, []);
+  }, [measureSectionTargetY, scheduleSettleCheck]);
 
   useEffect(() => {
     const instance = lenisRef.current;
@@ -124,43 +257,15 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
     scheduleScrollTriggerRefresh();
   }, []);
 
-  const resolveSpecialTarget = useCallback((el: HTMLElement): { y: number } | null => {
-    if (el.id === 'portfolio') {
-      return { y: 0 };
-    }
-
-    const isDesktop = window.matchMedia('(min-width: 1024px)').matches;
-    if (!isDesktop) return null;
-
-    if (el.id === 'expertise') {
-      const scrollable = el.offsetHeight - window.innerHeight;
-      if (scrollable > 40) {
-        const rectTop = el.getBoundingClientRect().top + window.scrollY;
-        return { y: rectTop + scrollable };
-      }
-    }
-
-    if (el.id === 'archives') {
-      const horizontalTrigger = ScrollTrigger.getById('projects-horizontal');
-      if (horizontalTrigger) {
-        return { y: horizontalTrigger.start };
-      }
-      const rectTop = el.getBoundingClientRect().top + window.scrollY;
-      return { y: rectTop };
-    }
-
-    return null;
-  }, []);
-
   const scrollToSection = useCallback(
     (target: string | number, options?: ScrollToOptions) => {
       const instance = lenisRef.current;
       const duration = options?.duration ?? 1.4;
-      const offset = options?.offset ?? -40;
       const immediate = options?.immediate ?? false;
       const onComplete = options?.onComplete;
 
       if (typeof target === 'number') {
+        activeJumpRef.current = null;
         if (instance) {
           instance.scrollTo(target, { duration, immediate, onComplete });
         } else {
@@ -174,25 +279,49 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
       const cleanId = rawId === 'projects' && !document.getElementById('projects') ? 'archives' : rawId;
       const el = document.getElementById(cleanId);
       if (!el) {
+        activeJumpRef.current = null;
         onComplete?.();
         return;
       }
 
-      const special = resolveSpecialTarget(el);
+      const trackCvDrift =
+        !immediate &&
+        (ANCHORED_SECTION_IDS.has(el.id) || el.id === 'archives');
+
+      const targetY = measureSectionTargetY(el, options?.offset, false);
 
       if (instance) {
-        if (special !== null) {
-          instance.scrollTo(special.y, { duration, immediate, onComplete });
+        if (trackCvDrift) {
+          const jump: ActiveJumpState = {
+            el,
+            explicitOffset: options?.offset,
+            aimedY: targetY,
+            endTimeMs: performance.now() + duration * 1000,
+            lastCheckMs: performance.now(),
+            refreshedArchives: false,
+            onComplete,
+          };
+          activeJumpRef.current = jump;
+
+          instance.scrollTo(targetY, {
+            duration,
+            onComplete: () => {
+              if (activeJumpRef.current === jump) {
+                scheduleSettleCheck(instance, jump);
+              }
+            },
+          });
         } else {
-          instance.scrollTo(el, { offset, duration, immediate, onComplete });
+          activeJumpRef.current = null;
+          instance.scrollTo(targetY, { duration, immediate, onComplete });
         }
       } else {
-        const y = special ? special.y : el.getBoundingClientRect().top + window.scrollY + offset;
-        window.scrollTo({ top: Math.max(0, y), behavior: immediate ? 'auto' : 'smooth' });
+        activeJumpRef.current = null;
+        window.scrollTo({ top: targetY, behavior: immediate ? 'auto' : 'smooth' });
         onComplete?.();
       }
     },
-    [resolveSpecialTarget],
+    [measureSectionTargetY, scheduleSettleCheck],
   );
 
   useEffect(() => {
@@ -209,7 +338,7 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
       if (!targetEl) return;
 
       event.preventDefault();
-      scrollToSection(href, { offset: -40, duration: 1.4 });
+      scrollToSection(href, { duration: 1.4 });
     };
 
     document.addEventListener('click', handleAnchorClick);

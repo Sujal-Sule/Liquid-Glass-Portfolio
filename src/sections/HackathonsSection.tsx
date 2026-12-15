@@ -278,10 +278,13 @@ export default function HackathonsSection() {
       id="hackathons"
       ref={sectionRef}
       aria-label="Hackathon Experience and Competitive Achievements"
-      className="relative min-h-[85vh] sm:min-h-screen py-16 sm:py-28 px-6 sm:px-8 md:px-12 xl:px-16 flex flex-col justify-center overflow-x-clip"
+      className="relative pt-16 sm:pt-20 pb-20 sm:pb-24 px-6 sm:px-8 md:px-12 xl:px-16 overflow-x-clip"
     >
       <div className="relative z-10 w-full max-w-7xl mx-auto">
-        <div className="mb-10 sm:mb-14 pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div
+          data-nav-anchor=""
+          className="mb-10 sm:mb-12 pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4"
+        >
           <div>
             <div className="mb-4 sm:mb-6">
               <TelemetryScramble

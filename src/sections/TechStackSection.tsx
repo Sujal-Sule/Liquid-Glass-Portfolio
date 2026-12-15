@@ -123,7 +123,7 @@ export default function TechStackSection() {
       id="stack"
       ref={sectionRef}
       aria-label="Technical Stack — Languages, Frontend, Backend, Data, Cloud and Tools"
-      className="relative min-h-screen py-20 sm:py-32 px-6 sm:px-8 md:px-12 xl:px-12 flex flex-col justify-center overflow-x-clip"
+      className="relative pt-16 sm:pt-20 pb-20 sm:pb-24 px-6 sm:px-8 md:px-12 xl:px-12 overflow-x-clip"
     >
       <div
         aria-hidden="true"
@@ -190,6 +190,7 @@ export default function TechStackSection() {
 
       <div className="relative z-10 w-full max-w-7xl mx-auto">
         <div
+          data-nav-anchor=""
           data-stack-heading
           className="mb-10 sm:mb-14 pb-6 border-b border-white/[0.1] flex flex-col sm:flex-row sm:items-end justify-between gap-4 will-change-transform"
         >
