@@ -15,6 +15,38 @@ export default defineConfig(({mode}) => {
         '@': path.resolve(__dirname, 'src'),
       },
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined;
+            if (id.includes('/node_modules/three/') || id.includes('/node_modules/@react-three/')) {
+              return 'vendor-three';
+            }
+            if (
+              id.includes('/node_modules/motion/') ||
+              id.includes('/node_modules/framer-motion/') ||
+              id.includes('/node_modules/motion-dom/') ||
+              id.includes('/node_modules/motion-utils/')
+            ) {
+              return 'vendor-motion';
+            }
+            if (id.includes('/node_modules/gsap/')) return 'vendor-gsap';
+            if (id.includes('/node_modules/lenis/')) return 'vendor-lenis';
+            if (id.includes('/node_modules/@ui-sdk/')) return 'vendor-uisdk';
+            if (id.includes('/node_modules/lucide-react/')) return 'vendor-icons';
+            if (
+              /\/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler|react-helmet-async)\//.test(
+                id,
+              )
+            ) {
+              return 'vendor-react';
+            }
+            return undefined;
+          },
+        },
+      },
+    },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modifyâfile watching is disabled to prevent flickering during agent edits.

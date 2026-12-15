@@ -46,43 +46,55 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
   const prevPathnameRef = useRef(pathname);
 
   useEffect(() => {
-    const instance = new Lenis({
-      lerp: 0.08,
-      duration: 1.2,
-      smoothWheel: true,
-      wheelMultiplier: 0.9,
-    });
+    let cancelled = false;
+    let instance: Lenis | null = null;
+    let updateTicker: ((time: number) => void) | null = null;
+    let handleRefresh: (() => void) | null = null;
 
-    lenisRef.current = instance;
-    setLenis(instance);
+    const initLenis = () => {
+      if (cancelled) return;
+      instance = new Lenis({
+        lerp: 0.08,
+        duration: 1.2,
+        smoothWheel: true,
+        wheelMultiplier: 0.9,
+      });
 
-    instance.on('scroll', ScrollTrigger.update);
+      lenisRef.current = instance;
+      setLenis(instance);
 
-    const updateTicker = (time: number) => {
-      instance.raf(time * 1000);
+      instance.on('scroll', ScrollTrigger.update);
+
+      updateTicker = (time: number) => {
+        instance?.raf(time * 1000);
+      };
+
+      gsap.ticker.add(updateTicker);
+      gsap.ticker.lagSmoothing(0);
+
+      handleRefresh = () => scheduleScrollTriggerRefresh();
+      window.addEventListener('load', handleRefresh);
+
+      if (document.fonts?.ready) {
+        document.fonts.ready.then(() => {
+          if (!cancelled) {
+            scheduleScrollTriggerRefresh();
+          }
+        });
+      }
     };
 
-    gsap.ticker.add(updateTicker);
-    gsap.ticker.lagSmoothing(0);
-
-    const handleRefresh = () => scheduleScrollTriggerRefresh();
-    window.addEventListener('load', handleRefresh);
-
-    let cancelled = false;
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(() => {
-        if (!cancelled) {
-          scheduleScrollTriggerRefresh();
-        }
-      });
-    }
+    const rafId = window.requestAnimationFrame(initLenis);
 
     return () => {
       cancelled = true;
-      window.removeEventListener('load', handleRefresh);
-      gsap.ticker.remove(updateTicker);
-      instance.off('scroll', ScrollTrigger.update);
-      instance.destroy();
+      window.cancelAnimationFrame(rafId);
+      if (handleRefresh) window.removeEventListener('load', handleRefresh);
+      if (updateTicker) gsap.ticker.remove(updateTicker);
+      if (instance) {
+        instance.off('scroll', ScrollTrigger.update);
+        instance.destroy();
+      }
       lenisRef.current = null;
       setLenis(null);
     };

@@ -1,27 +1,72 @@
-import { StrictMode } from 'react';
+import { StrictMode, Suspense, lazy, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { Analytics } from '@vercel/analytics/react';
 import App from './App.tsx';
-import ProjectPage from './pages/ProjectPage.tsx';
-import SujalOSPage from './pages/SujalOSPage.tsx';
-import BlogIndexPage from './pages/BlogIndexPage.tsx';
-import BlogPostPage from './pages/BlogPostPage.tsx';
-import LiquidGlassToolPage from './pages/LiquidGlassToolPage.tsx';
-import LiquidCursor from './components/LiquidCursor.tsx';
 import LiquidGlassFilter from './components/LiquidGlassFilter.tsx';
 import { SmoothScrollProvider } from './context/SmoothScrollContext.tsx';
 import { SoundProvider } from './context/SoundContext.tsx';
 import { PreloaderProvider } from './context/PreloaderContext.tsx';
 import { PerformanceProvider } from './context/PerformanceContext.tsx';
-import { CaseStudyProvider } from './context/CaseStudyContext.tsx';
-import { CommandPaletteProvider } from './context/CommandPaletteContext.tsx';
+import { CaseStudyProvider, useCaseStudy } from './context/CaseStudyContext.tsx';
+import { CommandPaletteProvider, useCommandPalette } from './context/CommandPaletteContext.tsx';
 import { RouteTransitionProvider } from './context/RouteTransitionContext.tsx';
-import ProjectCaseStudyOverlay from './components/ProjectCaseStudyOverlay.tsx';
-import CommandPalette from './components/CommandPalette.tsx';
-import AgentActionToast from './components/AgentActionToast.tsx';
 import './index.css';
+
+const ProjectPage = lazy(() => import('./pages/ProjectPage.tsx'));
+const SujalOSPage = lazy(() => import('./pages/SujalOSPage.tsx'));
+const BlogIndexPage = lazy(() => import('./pages/BlogIndexPage.tsx'));
+const BlogPostPage = lazy(() => import('./pages/BlogPostPage.tsx'));
+const LiquidGlassToolPage = lazy(() => import('./pages/LiquidGlassToolPage.tsx'));
+const ProjectCaseStudyOverlay = lazy(() => import('./components/ProjectCaseStudyOverlay.tsx'));
+const CommandPalette = lazy(() => import('./components/CommandPalette.tsx'));
+const AgentActionToast = lazy(() => import('./components/AgentActionToast.tsx'));
+const LiquidCursor = lazy(() => import('./components/LiquidCursor.tsx'));
+
+function DeferredGlobalChrome() {
+  const { isOpen } = useCommandPalette();
+  const { activeCaseStudy } = useCaseStudy();
+  const [hasOpenedPalette, setHasOpenedPalette] = useState(false);
+  const [hasOpenedCaseStudy, setHasOpenedCaseStudy] = useState(false);
+  const [chromeReady, setChromeReady] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) setHasOpenedPalette(true);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (activeCaseStudy) setHasOpenedCaseStudy(true);
+  }, [activeCaseStudy]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const enable = () => {
+      if (!cancelled) setChromeReady(true);
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(enable, { timeout: 250 });
+      return () => {
+        cancelled = true;
+        window.cancelIdleCallback(id);
+      };
+    }
+    const timer = globalThis.setTimeout(enable, 40);
+    return () => {
+      cancelled = true;
+      globalThis.clearTimeout(timer);
+    };
+  }, []);
+
+  return (
+    <Suspense fallback={null}>
+      {chromeReady && <LiquidCursor />}
+      {chromeReady && <AgentActionToast />}
+      {(isOpen || hasOpenedPalette) && <CommandPalette />}
+      {(activeCaseStudy || hasOpenedCaseStudy) && <ProjectCaseStudyOverlay />}
+    </Suspense>
+  );
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -35,19 +80,24 @@ createRoot(document.getElementById('root')!).render(
                   <CommandPaletteProvider>
                     <RouteTransitionProvider>
                       <LiquidGlassFilter />
-                      <LiquidCursor />
-                      <Routes>
-                        <Route path="/" element={<App />} />
-                        <Route path="/projects/:slug" element={<ProjectPage />} />
-                        <Route path="/sujalOS-spatial-command-deck" element={<SujalOSPage />} />
-                        <Route path="/blog" element={<BlogIndexPage />} />
-                        <Route path="/blog/:slug" element={<BlogPostPage />} />
-                        <Route path="/tools" element={<Navigate to="/tools/liquid-glass-generator" replace />} />
-                        <Route path="/tools/liquid-glass-generator" element={<LiquidGlassToolPage />} />
-                      </Routes>
-                      <ProjectCaseStudyOverlay />
-                      <CommandPalette />
-                      <AgentActionToast />
+                      <Suspense fallback={<div className="min-h-screen bg-[#050507]" />}>
+                        <Routes>
+                          <Route path="/" element={<App />} />
+                          <Route path="/projects/:slug" element={<ProjectPage />} />
+                          <Route path="/sujalOS-spatial-command-deck" element={<SujalOSPage />} />
+                          <Route path="/blog" element={<BlogIndexPage />} />
+                          <Route path="/blog/:slug" element={<BlogPostPage />} />
+                          <Route
+                            path="/tools"
+                            element={<Navigate to="/tools/liquid-glass-generator" replace />}
+                          />
+                          <Route
+                            path="/tools/liquid-glass-generator"
+                            element={<LiquidGlassToolPage />}
+                          />
+                        </Routes>
+                      </Suspense>
+                      <DeferredGlobalChrome />
                     </RouteTransitionProvider>
                   </CommandPaletteProvider>
                 </CaseStudyProvider>

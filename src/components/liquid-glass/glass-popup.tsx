@@ -732,7 +732,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     const onPanel = !!morph && panelDrawn && (t >= 0.004 || isOpen())
     // Where the two canvases meet: the control's box, on whole device pixels. One draws inside
     // it and the other outside, with nothing drawn twice: a shadow drawn twice shows as a square.
-    const dpr = window.devicePixelRatio || 1
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
     const snap = (v: number) => Math.round(v * dpr) / dpr
     const seam = { left: snap(a.left), top: snap(a.top), right: snap(a.right), bottom: snap(a.bottom) }
     // A growing shape is drawn by both canvases, each on its side of the control's box, while the
@@ -1570,6 +1570,32 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     // The list's reveal and its ride are written to this element's own style on every frame:
     // a change of nothing else there is no reason to read colours and sizes again.
     const own = /--glass-(?:items|out|gap|fade|ride-x|ride-y|zoom|clip|soft)\s*:[^;]*;?\s*/g
+    let openRevealTimer: number | null = null
+    const scheduleRevealFallback = () => {
+      if (openRevealTimer !== null) {
+        clearTimeout(openRevealTimer)
+        openRevealTimer = null
+      }
+      if (!isOpen() || el.hasAttribute('data-ending-style')) return
+      const delayMs = tempo === 'quick' ? 380 : 620
+      openRevealTimer = window.setTimeout(() => {
+        openRevealTimer = null
+        if (!isOpen() || el.hasAttribute('data-ending-style')) return
+        const currentOut = Number.parseFloat(el.style.getPropertyValue('--glass-out') || '0')
+        if (!Number.isFinite(currentOut) || currentOut < 0.99) {
+          el.style.setProperty('--glass-out', '1')
+          el.style.setProperty('--glass-items', '99')
+          const list = listOf()
+          if (list) {
+            list.style.removeProperty('--glass-clip')
+            list.style.removeProperty('--glass-soft')
+            list.style.removeProperty('--glass-ride-x')
+            list.style.removeProperty('--glass-ride-y')
+            list.style.removeProperty('--glass-zoom')
+          }
+        }
+      }, delayMs)
+    }
     const mo = new MutationObserver((records) => {
       const now = (el.getAttribute('style') ?? '').replace(own, '')
       if (records.every((r) => r.attributeName === 'style')) {
@@ -1582,20 +1608,31 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         }
         return
       }
-      if (isOpen()) view.visible = true
+      if (isOpen()) {
+        view.visible = true
+        scheduleRevealFallback()
+      } else if (openRevealTimer !== null) {
+        clearTimeout(openRevealTimer)
+        openRevealTimer = null
+      }
       dirty()
     })
     mo.observe(el, { attributes: true, attributeOldValue: true, attributeFilter: ['data-open', 'data-closed', 'data-ending-style', 'data-side', 'style'] })
     const ro = new ResizeObserver(dirty)
     ro.observe(el)
     const io = new IntersectionObserver(([entry]) => {
-      view.visible = entry.isIntersecting
+      view.visible = entry.isIntersecting || isOpen()
       dirty()
     })
     io.observe(el)
+    if (isOpen()) scheduleRevealFallback()
     e.add(view)
     dirty()
     return () => {
+      if (openRevealTimer !== null) {
+        clearTimeout(openRevealTimer)
+        openRevealTimer = null
+      }
       e.remove(view)
       el.removeEventListener('pointerdown', onPick)
       el.removeEventListener('keydown', onKey)

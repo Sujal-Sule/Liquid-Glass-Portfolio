@@ -67,9 +67,9 @@ export function scheduleIdle3DPreload(): void {
 
   window.setTimeout(() => {
     if ('requestIdleCallback' in window) {
-      window.requestIdleCallback(run, { timeout: 1500 });
+      window.requestIdleCallback(run, { timeout: 2200 });
     } else {
       run();
     }
-  }, 600);
+  }, 1200);
 }

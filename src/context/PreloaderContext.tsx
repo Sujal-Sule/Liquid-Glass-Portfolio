@@ -48,13 +48,7 @@ function shouldPlayIntro(pathname: string): boolean {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
 
   const params = new URLSearchParams(window.location.search);
-  if (params.get('intro') === '1') return true;
-
-  try {
-    return window.sessionStorage.getItem(SESSION_KEY) !== '1';
-  } catch {
-    return false;
-  }
+  return params.get('intro') === '1';
 }
 
 export function PreloaderProvider({ children }: { children: ReactNode }) {

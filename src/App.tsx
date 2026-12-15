@@ -1,5 +1,5 @@
+import { Suspense, lazy } from 'react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
-import LiquidPreloader from './components/LiquidPreloader';
 import ScrollProgress from './components/ScrollProgress';
 import SoundToggle from './components/SoundToggle';
 import CommandTrigger from './components/CommandTrigger';
@@ -17,6 +17,8 @@ import HackathonsSection from './sections/HackathonsSection';
 import ContactSection from './sections/ContactSection';
 import FooterSection from './sections/FooterSection';
 
+const LiquidPreloader = lazy(() => import('./components/LiquidPreloader'));
+
 export default function App() {
   useRouteSeo('/');
   const { isPreloaderDone, isCurtainMounted } = usePreloader();
@@ -26,12 +28,16 @@ export default function App() {
       <AmbientObsidianBackdrop />
 
       {/* SEO: Screen-reader-only h1 for proper heading hierarchy */}
-      <h1 className="sr-only">Sujal Sule — MERN Stack Developer, Full-Stack Engineer & Hackathon Builder from India</h1>
+      <h1 className="sr-only">Sujal Sule — MERN Stack Developer, Full-Stack Engineer &amp; Hackathon Builder from India</h1>
 
       {/* Vercel Speed Insights */}
       <SpeedInsights />
 
-      {isCurtainMounted && <LiquidPreloader />}
+      {isCurtainMounted && (
+        <Suspense fallback={null}>
+          <LiquidPreloader />
+        </Suspense>
+      )}
 
       {/* Scroll progress indicator */}
       {isPreloaderDone && <ScrollProgress />}
@@ -48,25 +54,31 @@ export default function App() {
           <ExpertiseSection />
         </div>
 
-        <AboutSection />
+        <div className="cv-section">
+          <AboutSection />
+        </div>
 
-        {/* Section 4: Experience & Leadership */}
-        <ExperienceSection />
+        <div className="cv-section">
+          <ExperienceSection />
+        </div>
 
-        {/* Section 5: Tech Stack */}
-        <TechStackSection />
+        <div className="cv-section">
+          <TechStackSection />
+        </div>
 
-        {/* Section 5: Featured Projects */}
         <ProjectsSection />
 
-        {/* Section 6: Hackathons */}
-        <HackathonsSection />
+        <div className="cv-section">
+          <HackathonsSection />
+        </div>
 
-        {/* Section 7: Contact */}
-        <ContactSection />
+        <div className="cv-section">
+          <ContactSection />
+        </div>
 
-        {/* Footer */}
-        <FooterSection />
+        <div className="cv-section">
+          <FooterSection />
+        </div>
       </div>
     </main>
   );

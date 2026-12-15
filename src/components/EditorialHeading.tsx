@@ -31,7 +31,7 @@ export default function EditorialHeading({
     if (!el || !startWhen) return;
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion || trigger === 'manual') {
+    if (prefersReducedMotion || trigger === 'manual' || trigger === 'mount') {
       gsap.set(el, { autoAlpha: 1, clearProps: 'visibility,opacity' });
       return;
     }
@@ -96,7 +96,7 @@ export default function EditorialHeading({
     <Component
       ref={headingRef}
       className={className}
-      style={trigger === 'manual' ? undefined : { visibility: 'hidden' }}
+      style={trigger === 'scroll' ? { visibility: 'hidden' } : undefined}
     >
       {children}
     </Component>

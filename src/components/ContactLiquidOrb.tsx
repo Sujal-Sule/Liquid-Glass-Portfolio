@@ -41,6 +41,7 @@ import type Lenis from 'lenis';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { useSmoothScroll } from '../context/SmoothScrollContext';
 import { usePerformance } from '../context/PerformanceContext';
+import { useDocumentHidden } from '../hooks/useDocumentHidden';
 import { createWebGPURenderer } from '../lib/createWebGPURenderer';
 
 interface ContactLiquidOrbProps {
@@ -286,22 +287,20 @@ function LiquidRibbonMesh({
 export default function ContactLiquidOrb({ containerRef, isInView }: ContactLiquidOrbProps) {
   const { lenis } = useSmoothScroll();
   const { tier } = usePerformance();
+  const isHidden = useDocumentHidden();
   const lenisRef = useRef<Lenis | null>(lenis);
   lenisRef.current = lenis;
   const [hasPaintedFirstFrame, setHasPaintedFirstFrame] = useState(false);
 
-  const [tubularSegments, radialSegments] = tier === 'medium' ? [148, 38] : [256, 64];
-  const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 768;
-  const dprValue: number | [number, number] = isMobileViewport
-    ? Math.min(window.devicePixelRatio || 1, 1.5)
-    : tier === 'medium'
-      ? 1
-      : [1, 1.5];
+  const [tubularSegments, radialSegments] = tier === 'medium' ? [128, 34] : [176, 46];
+  const dprValue: number | [number, number] = tier === 'medium' ? 1 : [1, 1.5];
 
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-0"
+      className={`pointer-events-none absolute inset-0 z-0 transition-opacity duration-500 ease-out ${
+        hasPaintedFirstFrame ? 'opacity-100' : 'opacity-0'
+      }`}
       style={{
         WebkitMaskImage:
           'linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%)',
@@ -310,7 +309,7 @@ export default function ContactLiquidOrb({ containerRef, isInView }: ContactLiqu
       }}
     >
       <Canvas
-        frameloop={isInView || !hasPaintedFirstFrame ? 'always' : 'never'}
+        frameloop={(isInView || !hasPaintedFirstFrame) && !isHidden ? 'always' : 'never'}
         dpr={dprValue}
         gl={createWebGPURenderer}
         onCreated={({ gl }) => {

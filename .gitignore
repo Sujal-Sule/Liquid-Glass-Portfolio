@@ -72,7 +72,9 @@ yarn.lock
 pnpm-lock.yaml
 
 
-portfolio_background.mp4
+portfolio_background*
 
 # Personal files
 motion graphics/
+hf_*
+astronaut*

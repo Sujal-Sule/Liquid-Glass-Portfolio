@@ -2427,7 +2427,7 @@ function createEngine(): GlassEngine | null {
       st.width = `${m.width}px`
       st.height = `${m.height}px`
     }
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const dpr = resolveGlassDpr()
     const devW = Math.max(2, Math.round(m.width * dpr))
     const devH = Math.max(2, Math.round(m.height * dpr))
     if (v.canvas.width !== devW || v.canvas.height !== devH) {
@@ -2727,7 +2727,8 @@ function createEngine(): GlassEngine | null {
     // The frost's own pass (FROST_PASS): on large, softly frosted glass the frost is drawn first,
     // into a smaller picture that the glass then reads.
     const sigma = r && !blob?.material ? Math.max(0, r.blur ?? 0) * Math.min(1, Math.max(0.05, k.frostEdge ?? 1)) * dpr : 0
-    const texel = sigma >= FROST_PASS.sigma && 4 * m.hx * m.hy * dpr * dpr >= FROST_PASS.area ? Math.min(FROST_PASS.most, Math.floor(sigma / FROST_PASS.texel)) : 0
+    const frostMax = glassPerfTier === 'medium' ? Math.min(FROST_PASS.most, 4) : FROST_PASS.most
+    const texel = sigma >= FROST_PASS.sigma && 4 * m.hx * m.hy * dpr * dpr >= FROST_PASS.area ? Math.min(frostMax, Math.floor(sigma / FROST_PASS.texel)) : 0
     const fw = texel >= 2 ? Math.ceil(devW / texel) + 1 : 0
     const fh = texel >= 2 ? Math.ceil(devH / texel) + 1 : 0
     if (texel >= 2 && frostRoom(fw, fh)) {
@@ -2890,6 +2891,7 @@ function createEngine(): GlassEngine | null {
     for (const v of views) v.dirty = true
     wake()
   }
+  activeInvalidateAll = invalidateAll
 
   window.addEventListener(
     'pointermove',
@@ -3111,8 +3113,21 @@ function createEngine(): GlassEngine | null {
   new MutationObserver(invalidateAll).observe(document.body, { attributes: true, attributeFilter: ['data-theme'], subtree: true })
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', invalidateAll)
   // A radial bend scales with the viewport.
-  window.addEventListener('resize', invalidateAll, { passive: true })
+  let resizeTimer: number | null = null
+  const onWindowResize = () => {
+    if (resizeTimer !== null) window.clearTimeout(resizeTimer)
+    resizeTimer = window.setTimeout(() => {
+      resizeTimer = null
+      invalidateAll()
+    }, 120)
+  }
+  window.addEventListener('resize', onWindowResize, { passive: true })
   glCanvas.addEventListener('webglcontextlost', () => {
+    if (activeInvalidateAll === invalidateAll) activeInvalidateAll = null
+    if (resizeTimer !== null) {
+      window.clearTimeout(resizeTimer)
+      resizeTimer = null
+    }
     dead = true
     for (const v of views) {
       v.lost()
@@ -3188,6 +3203,23 @@ function createEngine(): GlassEngine | null {
 let engine: GlassEngine | null | undefined
 
 /** The shared engine (created on first use, client only). `null` = no WebGL2: use the CSS look. */
+let glassPerfTier: 'high' | 'medium' | 'low' = 'medium'
+let activeInvalidateAll: (() => void) | null = null
+
+function resolveGlassDpr(): number {
+  if (typeof window === 'undefined') return 1
+  const domTier = document.documentElement.dataset.perfTier
+  const effective = domTier === 'high' || domTier === 'medium' || domTier === 'low' ? domTier : glassPerfTier
+  if (effective === 'medium' || effective === 'low') return 1
+  return Math.min(window.devicePixelRatio || 1, 1.5)
+}
+
+export function setGlassPerformanceTier(tier: 'high' | 'medium' | 'low'): void {
+  if (glassPerfTier === tier) return
+  glassPerfTier = tier
+  activeInvalidateAll?.()
+}
+
 export function getGlassEngine(): GlassEngine | null {
   if (typeof window === 'undefined') return null
   if (engine === undefined) engine = createEngine()

@@ -60,6 +60,11 @@ body {
     text-wrap: balance;
   }
 
+  .cv-section {
+    content-visibility: auto;
+    contain-intrinsic-size: 1px 850px;
+  }
+
   .liquid-glass,
   .liquid-glass-strong {
     --mouse-x: -999px;

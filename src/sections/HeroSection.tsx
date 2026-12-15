@@ -63,10 +63,28 @@ export default function HeroSection() {
   const [isInView, setIsInView] = useState(true);
   const [webglFailed, setWebglFailed] = useState(false);
   const [canUseCanvas, setCanUseCanvas] = useState(true);
+  const [canMountCanvas, setCanMountCanvas] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const hasSettledBackdropRef = useRef(false);
 
-  const shouldRenderHeroCanvas = isEvaluated && tier !== 'low' && canUseCanvas && !webglFailed;
+  const shouldRenderHeroCanvas =
+    canMountCanvas && isEvaluated && tier !== 'low' && canUseCanvas && !webglFailed;
+
+  useEffect(() => {
+    if (!canUseCanvas || webglFailed) return;
+    let cancelled = false;
+    let timerId: number | null = null;
+    const rafId = window.requestAnimationFrame(() => {
+      timerId = window.setTimeout(() => {
+        if (!cancelled) setCanMountCanvas(true);
+      }, 60);
+    });
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+      if (timerId !== null) window.clearTimeout(timerId);
+    };
+  }, [canUseCanvas, webglFailed]);
 
   useEffect(() => {
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -217,9 +235,9 @@ export default function HeroSection() {
 
         <div className="flex flex-col items-center justify-center my-auto py-4 text-center">
           <motion.div
-            initial={fadeInUp.initial}
+            initial={false}
             animate={isPreloaderDone ? fadeInUp.animate : fadeInUp.initial}
-            transition={{ ...fadeInUp.transition, delay: isPreloaderDone ? 0.14 : 0 }}
+            transition={{ ...fadeInUp.transition, delay: 0 }}
             className="mb-7 md:mb-8"
           >
             <LiquidGlass
@@ -230,14 +248,9 @@ export default function HeroSection() {
               <span className="bg-white text-black px-3 py-1 text-xs md:text-[13px] font-semibold rounded-full mr-3">
                 Sujal Sule
               </span>
-              <TelemetryScramble
-                text="Full-Stack AI & Product Engineer"
-                trigger="mount"
-                startWhen={isPreloaderDone}
-                delay={0.2}
-                duration={0.65}
-                className="text-xs md:text-[13px] text-white/95 font-light inline-block"
-              />
+              <span className="text-xs md:text-[13px] text-white/95 font-light inline-block">
+                Full-Stack AI &amp; Product Engineer
+              </span>
             </LiquidGlass>
           </motion.div>
 
@@ -245,25 +258,25 @@ export default function HeroSection() {
             as="h1"
             trigger="mount"
             startWhen={isPreloaderDone}
-            delay={0.08}
+            delay={0}
             className="font-serif italic text-white font-display-hero text-[clamp(3.6rem,7.4vw,7rem)] leading-[0.94] tracking-[-0.03em] max-w-[1140px] mx-auto text-center"
           >
             Crafting Scalable AI Systems &amp; Modern Web Experiences
           </EditorialHeading>
 
           <motion.p
-            initial={fadeInUp.initial}
+            initial={false}
             animate={isPreloaderDone ? fadeInUp.animate : fadeInUp.initial}
-            transition={{ ...fadeInUp.transition, delay: isPreloaderDone ? 0.42 : 0 }}
+            transition={{ ...fadeInUp.transition, delay: 0 }}
             className="text-[15px] md:text-[17px] leading-relaxed text-white/78 max-w-[640px] mx-auto mt-6 font-body font-light text-center prose-pretty [text-shadow:0_2px_20px_rgba(5,5,7,0.75)]"
           >
             Building real-time full-stack platforms, multimodal AI products, and tactile web interfaces — from architecture to production.
           </motion.p>
 
           <motion.div
-            initial={fadeInUp.initial}
+            initial={false}
             animate={isPreloaderDone ? fadeInUp.animate : fadeInUp.initial}
-            transition={{ ...fadeInUp.transition, delay: isPreloaderDone ? 0.58 : 0 }}
+            transition={{ ...fadeInUp.transition, delay: 0 }}
             className="mt-9 flex flex-wrap items-center justify-center gap-3"
           >
             <GlassButton
@@ -317,9 +330,9 @@ export default function HeroSection() {
         </div>
 
         <motion.div
-          initial={fadeInUp.initial}
+          initial={false}
           animate={isPreloaderDone ? fadeInUp.animate : fadeInUp.initial}
-          transition={{ ...fadeInUp.transition, delay: isPreloaderDone ? 0.72 : 0 }}
+          transition={{ ...fadeInUp.transition, delay: 0 }}
           className="w-full max-w-[1440px] mx-auto pt-4 grid grid-cols-1 md:grid-cols-3 items-end gap-4 text-[11px] font-mono tracking-[0.16em] uppercase text-white/45 tabular-nums"
         >
           <div className="hidden md:flex items-center gap-2.5">

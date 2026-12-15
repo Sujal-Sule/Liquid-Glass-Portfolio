@@ -8,11 +8,11 @@ import { useCaseStudy } from '../context/CaseStudyContext';
 import { usePerformance } from '../context/PerformanceContext';
 import { gsap, useGSAP } from '../lib/gsapSetup';
 import { subscribeForceMount } from '../lib/sectionPrewarm';
-import proj1Img from '../assets/images/regenerated_image_1779527125445.png';
-import proj2Img from '../assets/images/regenerated_image_1779527128713.png';
-import proj3Img from '../assets/images/regenerated_image_1779526938706.png';
-import origynImg from '../assets/images/Origyn.jpeg';
-import aarogyaImg from '../assets/images/Arrogya_ai.jpeg';
+import proj1Img from '../assets/images/skillswap.webp';
+import proj2Img from '../assets/images/safepulse.webp';
+import proj3Img from '../assets/images/echobook.webp';
+import origynImg from '../assets/images/origyn.webp';
+import aarogyaImg from '../assets/images/aarogya-ai.webp';
 
 interface HackathonEntry {
   index: string;
@@ -428,6 +428,10 @@ export default function HackathonsSection() {
               <img
                 src={activeItem.image}
                 alt=""
+                width={1600}
+                height={800}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover"
               />
               <div

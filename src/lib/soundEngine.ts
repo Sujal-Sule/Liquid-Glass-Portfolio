@@ -228,7 +228,7 @@ class StudioSoundEngine {
         if (!this.ambientAudioEl) {
           const audio = new Audio('/audio/ambient.mp3');
           audio.loop = true;
-          audio.preload = 'none';
+          audio.preload = 'auto';
           audio.crossOrigin = 'anonymous';
           audio.addEventListener('error', () => {
             this.mp3Failed = true;
@@ -241,8 +241,19 @@ class StudioSoundEngine {
           this.ambientMediaSource.connect(this.ambientGain);
         }
 
-        await this.ambientAudioEl.play();
+        const playPromise = this.ambientAudioEl.play();
         usingMp3 = true;
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {
+            this.mp3Failed = true;
+            if (this.ambientAudioEl) {
+              this.ambientAudioEl.pause();
+            }
+            if (this.ambientPlaying && !this.droneNodes) {
+              this.startGenerativeDrone();
+            }
+          });
+        }
       } catch {
         this.mp3Failed = true;
         if (this.ambientAudioEl) {

@@ -20,12 +20,12 @@ import { getProjectBySlug, projects } from "../data/projects";
 import { useRouteSeo } from "../hooks/useRouteSeo";
 import LiquidGlass from "../components/LiquidGlass";
 import { useSmoothScroll } from "../context/SmoothScrollContext";
-import proj1Img from '../assets/images/regenerated_image_1779527125445.png';
-import proj2Img from '../assets/images/regenerated_image_1779527128713.png';
-import proj3Img from '../assets/images/regenerated_image_1779526938706.png';
-import proj4Img from '../assets/images/regenerated_image_1779527148841.png';
-import origynImg from '../assets/images/Origyn.jpeg';
-import aarogyaImg from '../assets/images/Arrogya_ai.jpeg';
+import proj1Img from '../assets/images/skillswap.webp';
+import proj2Img from '../assets/images/safepulse.webp';
+import proj3Img from '../assets/images/echobook.webp';
+import proj4Img from '../assets/images/safeflow.webp';
+import origynImg from '../assets/images/origyn.webp';
+import aarogyaImg from '../assets/images/aarogya-ai.webp';
 
 const projectImages: Record<string, string> = {
   skillswap: proj1Img,

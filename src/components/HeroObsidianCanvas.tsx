@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import {
   MathUtils,
   MeshBasicNodeMaterial,
@@ -35,6 +35,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { createWebGPURenderer } from '../lib/createWebGPURenderer';
 import { usePreloader } from '../context/PreloaderContext';
 import { usePerformance } from '../context/PerformanceContext';
+import { useDocumentHidden } from '../hooks/useDocumentHidden';
 
 interface HeroObsidianCanvasProps {
   containerRef: RefObject<HTMLElement | null>;
@@ -53,7 +54,7 @@ function ObsidianSilkPlane({
   const notifiedFirstFrameRef = useRef(false);
 
   const { geometry, material, uMouse } = useMemo(() => {
-    const geom = new PlaneGeometry(18, 11, 140, 100);
+    const geom = new PlaneGeometry(18, 11, 84, 54);
     const mouseUniform = uniform(new Vector2(0, 0));
 
     const silkHeight = (xy: Node<'vec2'>) => {
@@ -181,17 +182,30 @@ function ObsidianSilkPlane({
 export default function HeroObsidianCanvas({ containerRef, isInView }: HeroObsidianCanvasProps) {
   const { markHeroReady } = usePreloader();
   const { tier } = usePerformance();
+  const isHidden = useDocumentHidden();
+  const [hasFirstFrame, setHasFirstFrame] = useState(false);
 
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-0 z-0 transition-opacity duration-500 ease-out ${
+        hasFirstFrame ? 'opacity-100' : 'opacity-0'
+      }`}
+    >
       <Canvas
-        frameloop={isInView ? 'always' : 'never'}
+        frameloop={isInView && !isHidden ? 'always' : 'never'}
         dpr={tier === 'medium' ? 1 : [1, 1.5]}
         gl={createWebGPURenderer}
         camera={{ position: [0, 0, 5.5], fov: 42 }}
         style={{ width: '100%', height: '100%', pointerEvents: 'none' }}
       >
-        <ObsidianSilkPlane containerRef={containerRef} onFirstFrame={markHeroReady} />
+        <ObsidianSilkPlane
+          containerRef={containerRef}
+          onFirstFrame={() => {
+            setHasFirstFrame(true);
+            markHeroReady();
+          }}
+        />
       </Canvas>
     </div>
   );

@@ -46,6 +46,7 @@ import {
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { createWebGPURenderer } from '../lib/createWebGPURenderer';
 import { usePerformance } from '../context/PerformanceContext';
+import { useDocumentHidden } from '../hooks/useDocumentHidden';
 
 export interface ProjectWebGLMediaItem {
   id: string;
@@ -485,13 +486,14 @@ export default function ProjectsWebGLOverlay({
   onReady,
 }: ProjectsWebGLOverlayProps) {
   const { tier } = usePerformance();
+  const isHidden = useDocumentHidden();
   const [hasPaintedFirstFrame, setHasPaintedFirstFrame] = useState(false);
 
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[15]">
       <Canvas
         orthographic
-        frameloop={isInView || !hasPaintedFirstFrame ? 'always' : 'never'}
+        frameloop={(isInView || !hasPaintedFirstFrame) && !isHidden ? 'always' : 'never'}
         dpr={tier === 'medium' ? 1 : [1, 1.5]}
         gl={createWebGPURenderer}
         onCreated={({ gl }) => {

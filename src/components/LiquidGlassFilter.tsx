@@ -1,9 +1,12 @@
-import { useMemo } from 'react';
+import { useEffect, useState } from 'react';
+
+let cachedBevelMapUrl: string | null = null;
 
 function createSdfBevelMapUrl(): string {
+  if (cachedBevelMapUrl) return cachedBevelMapUrl;
   if (typeof document === 'undefined') return '';
 
-  const size = 256;
+  const size = 128;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -69,7 +72,8 @@ function createSdfBevelMapUrl(): string {
   }
 
   ctx.putImageData(imgData, 0, 0);
-  return canvas.toDataURL('image/png');
+  cachedBevelMapUrl = canvas.toDataURL('image/png');
+  return cachedBevelMapUrl;
 }
 
 interface RefractionFilterDefProps {
@@ -153,7 +157,30 @@ function RefractionFilterDef({ id, bevelMapUrl, scales }: RefractionFilterDefPro
 }
 
 export default function LiquidGlassFilter() {
-  const bevelMapUrl = useMemo(() => createSdfBevelMapUrl(), []);
+  const [bevelMapUrl, setBevelMapUrl] = useState<string>(() => cachedBevelMapUrl ?? '');
+
+  useEffect(() => {
+    if (bevelMapUrl) return;
+    let cancelled = false;
+    const populate = () => {
+      if (cancelled) return;
+      const url = createSdfBevelMapUrl();
+      if (url) setBevelMapUrl(url);
+    };
+
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(populate, { timeout: 300 });
+      return () => {
+        cancelled = true;
+        window.cancelIdleCallback(id);
+      };
+    }
+    const timer = globalThis.setTimeout(populate, 0);
+    return () => {
+      cancelled = true;
+      globalThis.clearTimeout(timer);
+    };
+  }, [bevelMapUrl]);
 
   if (!bevelMapUrl) return null;
 

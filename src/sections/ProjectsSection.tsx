@@ -20,12 +20,12 @@ import { useSound } from '../context/SoundContext';
 import { usePerformance } from '../context/PerformanceContext';
 import { isSectionForceMounted, preloadProjectsOverlayChunk, subscribeForceMount } from '../lib/sectionPrewarm';
 import type { ProjectTiltVector, ProjectWebGLMediaItem } from '../components/ProjectsWebGLOverlay';
-import proj1Img from '../assets/images/regenerated_image_1779527125445.png';
-import proj2Img from '../assets/images/regenerated_image_1779527128713.png';
-import proj3Img from '../assets/images/regenerated_image_1779526938706.png';
-import proj4Img from '../assets/images/regenerated_image_1779527148841.png';
-import origynImg from '../assets/images/Origyn.jpeg';
-import aarogyaImg from '../assets/images/Arrogya_ai.jpeg';
+import proj1Img from '../assets/images/skillswap.webp';
+import proj2Img from '../assets/images/safepulse.webp';
+import proj3Img from '../assets/images/echobook.webp';
+import proj4Img from '../assets/images/safeflow.webp';
+import origynImg from '../assets/images/origyn.webp';
+import aarogyaImg from '../assets/images/aarogya-ai.webp';
 
 const ProjectsWebGLOverlay = lazy(() => import('../components/ProjectsWebGLOverlay'));
 
@@ -255,7 +255,7 @@ export default function ProjectsSection() {
           preloadObserver.disconnect();
         }
       },
-      { rootMargin: '1600px 0px' },
+      { rootMargin: '250px 0px' },
     );
 
     const viewObserver = new IntersectionObserver(
@@ -606,7 +606,9 @@ export default function ProjectsSection() {
                               data-project-parallax-img
                               src={project.image}
                               alt={project.title}
-                              loading="eager"
+                              width={1600}
+                              height={800}
+                              loading="lazy"
                               decoding="async"
                               style={{
                                 opacity: hideDomImages || activeCaseStudyId === project.id ? 0 : 1,
@@ -823,7 +825,9 @@ export default function ProjectsSection() {
                       <img
                         src={project.image}
                         alt={project.title}
-                        loading="eager"
+                        width={1600}
+                        height={800}
+                        loading="lazy"
                         decoding="async"
                         style={{ opacity: activeCaseStudyId === project.id ? 0 : 1 }}
                         className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"

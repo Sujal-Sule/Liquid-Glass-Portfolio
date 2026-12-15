@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { GlassButton } from '@/components/liquid-glass';
+import { setGlassPerformanceTier } from '../components/liquid-glass/engine';
 import LiquidGlass from '../components/LiquidGlass';
 import { usePreloader } from './PreloaderContext';
 
@@ -19,7 +20,16 @@ export type PerformanceTier = 'high' | 'medium' | 'low';
 export type PerformanceMode = 'auto' | PerformanceTier;
 
 const STORAGE_TIER_KEY = 'sujal_perf_tier';
+const SESSION_AUTO_TIER_KEY = 'sujal_auto_perf_tier';
 const LAG_PROMPT_DISMISSED_KEY = 'sujal_lag_prompt_dismissed';
+
+interface HardwareProbe {
+  hasGraphics: boolean;
+  isSoftwareRenderer: boolean;
+  rendererName: string;
+  cores: number;
+  memoryGb: number;
+}
 
 interface PerformanceContextValue {
   tier: PerformanceTier;
@@ -31,7 +41,7 @@ interface PerformanceContextValue {
 }
 
 const PerformanceContext = createContext<PerformanceContextValue>({
-  tier: 'high',
+  tier: 'medium',
   mode: 'auto',
   isEvaluated: false,
   isAuto: true,
@@ -47,30 +57,71 @@ function isValidTier(value: string | null): value is PerformanceTier {
   return value === 'high' || value === 'medium' || value === 'low';
 }
 
-function hasWebGLOrWebGPU(): boolean {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return false;
+let cachedHardwareProbe: HardwareProbe | null = null;
+
+function probeHardware(): HardwareProbe {
+  if (cachedHardwareProbe) return cachedHardwareProbe;
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return {
+      hasGraphics: false,
+      isSoftwareRenderer: false,
+      rendererName: '',
+      cores: 4,
+      memoryGb: 4,
+    };
+  }
+
+  let hasGraphics = 'gpu' in navigator;
+  let rendererName = '';
+  let isSoftwareRenderer = false;
+
   try {
-    if ('gpu' in navigator) return true;
     const canvas = document.createElement('canvas');
     const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-    return Boolean(gl);
+    if (gl) {
+      hasGraphics = true;
+      const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+      const rawRenderer = debugInfo
+        ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) || '')
+        : String(gl.getParameter(gl.RENDERER) || '');
+      rendererName = rawRenderer;
+      isSoftwareRenderer = /swiftshader|llvmpipe|softpipe|mesa offscreen|microsoft basic render|lavapipe/i.test(
+        rawRenderer,
+      );
+    }
   } catch {
-    return false;
+  }
+
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  cachedHardwareProbe = {
+    hasGraphics,
+    isSoftwareRenderer,
+    rendererName,
+    cores: typeof navigator.hardwareConcurrency === 'number' ? navigator.hardwareConcurrency : 4,
+    memoryGb: typeof nav.deviceMemory === 'number' ? nav.deviceMemory : 4,
+  };
+  return cachedHardwareProbe;
+}
+
+function readSessionAutoTier(): PerformanceTier | null {
+  try {
+    const saved = window.sessionStorage.getItem(SESSION_AUTO_TIER_KEY);
+    return isValidTier(saved) ? saved : null;
+  } catch {
+    return null;
   }
 }
 
-function evaluateDefaultTier(): PerformanceTier {
-  if (typeof window === 'undefined') return 'high';
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reducedMotion || !hasWebGLOrWebGPU()) {
-    return 'low';
+function writeSessionAutoTier(next: PerformanceTier): void {
+  try {
+    window.sessionStorage.setItem(SESSION_AUTO_TIER_KEY, next);
+  } catch {
   }
-  return 'high';
 }
 
-function evaluateInitialHeuristics(): { tier: PerformanceTier; mode: PerformanceMode } {
+function evaluateInitialBoot(): { tier: PerformanceTier; mode: PerformanceMode } {
   if (typeof window === 'undefined') {
-    return { tier: 'high', mode: 'auto' };
+    return { tier: 'medium', mode: 'auto' };
   }
 
   const params = new URLSearchParams(window.location.search);
@@ -81,13 +132,20 @@ function evaluateInitialHeuristics(): { tier: PerformanceTier; mode: Performance
 
   try {
     const saved = window.localStorage.getItem(STORAGE_TIER_KEY);
-    if (saved === 'medium' || saved === 'low') {
+    if (isValidTier(saved)) {
       return { tier: saved, mode: saved };
     }
   } catch {
   }
 
-  return { tier: evaluateDefaultTier(), mode: 'auto' };
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hw = probeHardware();
+  if (reducedMotion || !hw.hasGraphics) {
+    return { tier: 'low', mode: 'auto' };
+  }
+
+  // Always start in medium during initial boot so main thread & GPU stay free for sub-1s LCP
+  return { tier: 'medium', mode: 'auto' };
 }
 
 function isLagPromptDismissedForSession(): boolean {
@@ -101,13 +159,13 @@ function isLagPromptDismissedForSession(): boolean {
 export function PerformanceProvider({ children }: { children: ReactNode }) {
   const { isPreloaderDone } = usePreloader();
 
-  const [tier, setTier] = useState<PerformanceTier>('high');
+  const [tier, setTier] = useState<PerformanceTier>('medium');
   const [mode, setMode] = useState<PerformanceMode>('auto');
   const [isEvaluated, setIsEvaluated] = useState(false);
   const [isDebugMode, setIsDebugMode] = useState(false);
   const [showLagPrompt, setShowLagPrompt] = useState(false);
 
-  const tierRef = useRef<PerformanceTier>('high');
+  const tierRef = useRef<PerformanceTier>('medium');
   const isAutoRef = useRef(true);
   const fpsRef = useRef(60);
   const debugSpanRef = useRef<HTMLSpanElement | null>(null);
@@ -117,10 +175,11 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
   );
 
   useLayoutEffect(() => {
-    const initial = evaluateInitialHeuristics();
+    const initial = evaluateInitialBoot();
     tierRef.current = initial.tier;
     isAutoRef.current = initial.mode === 'auto';
     document.documentElement.dataset.perfTier = initial.tier;
+    setGlassPerformanceTier(initial.tier);
 
     setTier(initial.tier);
     setMode(initial.mode);
@@ -133,6 +192,7 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     tierRef.current = tier;
     document.documentElement.dataset.perfTier = tier;
+    setGlassPerformanceTier(tier);
     if (tier !== 'high') {
       setShowLagPrompt(false);
     }
@@ -142,9 +202,12 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
     if (nextMode === 'auto') {
       try {
         window.localStorage.removeItem(STORAGE_TIER_KEY);
+        window.sessionStorage.removeItem(SESSION_AUTO_TIER_KEY);
       } catch {
       }
-      const next = evaluateDefaultTier();
+      const hw = probeHardware();
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const next: PerformanceTier = reducedMotion || !hw.hasGraphics ? 'low' : 'medium';
       isAutoRef.current = true;
       tierRef.current = next;
       setMode('auto');
@@ -182,19 +245,12 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isEvaluated || !isPreloaderDone) return;
-
-    const alreadyDismissed = isLagPromptDismissedForSession();
-    const shouldMonitorFps =
-      isDebugMode || (tierRef.current === 'high' && !alreadyDismissed && !promptTriggeredRef.current);
-
-    if (!shouldMonitorFps) return;
+    if (tierRef.current === 'low' && !isDebugMode) return;
 
     let cancelled = false;
     let rafId: number | null = null;
-    let windowFrames = 0;
-    let windowElapsedMs = 0;
-    let lowFpsDurationMs = 0;
-    let lastNow = performance.now();
+    const hw = probeHardware();
+    const sessionAuto = readSessionAutoTier();
 
     const updateDebugPill = (currentFps: number) => {
       if (!isDebugMode || !debugSpanRef.current) return;
@@ -210,6 +266,37 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
       }
     };
 
+    window.addEventListener('sujal:renderer-backend', onBackendChange);
+
+    // Phase A: Fast non-blocking frame-pacing check (~650ms after boot settle) to upgrade medium -> high
+    let upgradeProbeStarted = false;
+    let upgradeSamples = 0;
+    let upgradeElapsedMs = 0;
+    let upgradeLastNow = performance.now();
+
+    // If session already settled on 'high' cleanly and hardware isn't constrained, promote immediately after initial paint (~620ms)
+    const shouldAutoUpgrade =
+      isAutoRef.current &&
+      tierRef.current === 'medium' &&
+      !hw.isSoftwareRenderer &&
+      sessionAuto !== 'medium';
+
+    const canRunMonitor =
+      isDebugMode ||
+      shouldAutoUpgrade ||
+      tierRef.current === 'high';
+
+    if (!canRunMonitor) {
+      return () => {
+        window.removeEventListener('sujal:renderer-backend', onBackendChange);
+      };
+    }
+
+    let windowFrames = 0;
+    let windowElapsedMs = 0;
+    let lowFpsDurationMs = 0;
+    let lastNow = performance.now();
+
     const resetWindow = () => {
       windowFrames = 0;
       windowElapsedMs = 0;
@@ -222,8 +309,9 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
         lowFpsDurationMs = 0;
       }
     };
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
-    const tick = (now: number) => {
+    const monitorTick = (now: number) => {
       if (cancelled) return;
 
       const dtMs = now - lastNow;
@@ -238,28 +326,36 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
       if (isIgnored) {
         resetWindow();
         lowFpsDurationMs = 0;
-        rafId = window.requestAnimationFrame(tick);
+        rafId = window.requestAnimationFrame(monitorTick);
         return;
       }
 
       windowFrames += 1;
       windowElapsedMs += dtMs;
 
-      if (windowElapsedMs >= 1000) {
+      if (windowElapsedMs >= 900) {
         const avgFps = Math.max(1, Math.round((windowFrames * 1000) / windowElapsedMs));
         fpsRef.current = avgFps;
         const measuredSpan = windowElapsedMs;
         windowFrames = 0;
         windowElapsedMs = 0;
 
-        if (
-          tierRef.current === 'high' &&
-          !promptTriggeredRef.current &&
-          !isLagPromptDismissedForSession()
-        ) {
-          if (avgFps < 24) {
+        if (tierRef.current === 'high') {
+          if (avgFps < 42) {
             lowFpsDurationMs += measuredSpan;
-            if (lowFpsDurationMs >= 3000) {
+            if (isAutoRef.current && lowFpsDurationMs >= 1800) {
+              // Seamless step back down to medium; persist for session so no oscillation occurs
+              writeSessionAutoTier('medium');
+              tierRef.current = 'medium';
+              setTier('medium');
+              lowFpsDurationMs = 0;
+            } else if (
+              !isAutoRef.current &&
+              avgFps < 24 &&
+              lowFpsDurationMs >= 2700 &&
+              !promptTriggeredRef.current &&
+              !isLagPromptDismissedForSession()
+            ) {
               promptTriggeredRef.current = true;
               setShowLagPrompt(true);
             }
@@ -271,30 +367,74 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
         updateDebugPill(avgFps);
       }
 
-      if (
-        isDebugMode ||
-        (tierRef.current === 'high' && !promptTriggeredRef.current && !isLagPromptDismissedForSession())
-      ) {
-        rafId = window.requestAnimationFrame(tick);
+      if (isDebugMode || tierRef.current === 'high') {
+        rafId = window.requestAnimationFrame(monitorTick);
       }
     };
 
-    window.addEventListener('sujal:renderer-backend', onBackendChange);
-    document.addEventListener('visibilitychange', onVisibilityChange);
-
-    const graceTimer = window.setTimeout(() => {
+    const probeTick = (now: number) => {
       if (cancelled) return;
-      resetWindow();
-      updateDebugPill(fpsRef.current);
-      rafId = window.requestAnimationFrame(tick);
-    }, 3500);
+
+      if (!upgradeProbeStarted) {
+        upgradeProbeStarted = true;
+        upgradeLastNow = now;
+        rafId = window.requestAnimationFrame(probeTick);
+        return;
+      }
+
+      const dtMs = now - upgradeLastNow;
+      upgradeLastNow = now;
+
+      if (document.visibilityState !== 'visible' || document.hidden || dtMs > 250) {
+        rafId = window.requestAnimationFrame(probeTick);
+        return;
+      }
+
+      upgradeSamples += 1;
+      upgradeElapsedMs += dtMs;
+
+      if (upgradeSamples >= 24) {
+        const probeFps = upgradeElapsedMs > 0 ? Math.round((upgradeSamples * 1000) / upgradeElapsedMs) : 60;
+        fpsRef.current = probeFps;
+        if (probeFps >= 50 && !hw.isSoftwareRenderer) {
+          writeSessionAutoTier('high');
+          tierRef.current = 'high';
+          setTier('high');
+          resetWindow();
+          updateDebugPill(probeFps);
+          rafId = window.requestAnimationFrame(monitorTick);
+        } else {
+          writeSessionAutoTier('medium');
+          updateDebugPill(probeFps);
+        }
+        return;
+      }
+
+      rafId = window.requestAnimationFrame(probeTick);
+    };
+
+    let timerId: number;
+    if (shouldAutoUpgrade) {
+      // Wait ~650ms for initial Hero paint + browser settle before 24-frame pacing check (~400ms)
+      timerId = window.setTimeout(() => {
+        if (cancelled) return;
+        rafId = window.requestAnimationFrame(probeTick);
+      }, 650);
+    } else {
+      timerId = window.setTimeout(() => {
+        if (cancelled) return;
+        resetWindow();
+        updateDebugPill(fpsRef.current);
+        if (isDebugMode || tierRef.current === 'high') {
+          rafId = window.requestAnimationFrame(monitorTick);
+        }
+      }, 2200);
+    }
 
     return () => {
       cancelled = true;
-      window.clearTimeout(graceTimer);
-      if (rafId !== null) {
-        window.cancelAnimationFrame(rafId);
-      }
+      window.clearTimeout(timerId);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
       window.removeEventListener('sujal:renderer-backend', onBackendChange);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
