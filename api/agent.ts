@@ -17,6 +17,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
-  const result = await handlePortfolioAgentRequest(req.body, extractClientIp(req));
-  return res.status(result.status).json(result.body);
+  try {
+    const result = await handlePortfolioAgentRequest(req.body, extractClientIp(req));
+    return res.status(result.status).json(result.body);
+  } catch (err) {
+    console.error('[api/agent] error:', err);
+    return res.status(500).json({
+      error:
+        'Unable to reach Sujal AI right now. Try quick commands below or email sujalsule31@gmail.com.',
+    });
+  }
 }

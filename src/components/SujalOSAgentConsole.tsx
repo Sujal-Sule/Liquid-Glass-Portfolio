@@ -88,36 +88,38 @@ export default function SujalOSAgentConsole() {
     }, 680);
   };
 
+  const buildActionHandlers = () => ({
+    navigateToSection: navigateHomeToSection,
+    openProjectCaseStudy: (slug: SujalProjectSlug) => openCaseStudy(slug),
+    downloadResume: () => {
+      const link = document.createElement('a');
+      link.href = RESUME_URL;
+      link.download = 'Sujal_Sule_Resume.pdf';
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    },
+    copyEmail: () => {
+      navigator.clipboard?.writeText(EMAIL).then(() => {
+        window.dispatchEvent(new CustomEvent('sujal:email-copied'));
+        playSuccessChime();
+      });
+    },
+    switchPortfolioMode: (target: 'sujal_os' | 'editorial') => {
+      navigateWithRipple(target === 'sujal_os' ? '/sujalOS-spatial-command-deck' : '/');
+    },
+    toggleSound: () => {
+      void toggleSound();
+    },
+    setPerformanceTier: (nextTier: PerformanceMode) => setManualTier(nextTier),
+    playSuccessChime,
+  });
+
   const runSingleAction = (action: AgentClientAction) => {
     playGlassClick();
-    executeAgentActions([action], {
-      navigateToSection: navigateHomeToSection,
-      openProjectCaseStudy: (slug: SujalProjectSlug) => openCaseStudy(slug),
-      downloadResume: () => {
-        const link = document.createElement('a');
-        link.href = RESUME_URL;
-        link.download = 'Sujal_Sule_Resume.pdf';
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-      },
-      copyEmail: () => {
-        navigator.clipboard?.writeText(EMAIL).then(() => {
-          window.dispatchEvent(new CustomEvent('sujal:email-copied'));
-          playSuccessChime();
-        });
-      },
-      switchPortfolioMode: (target) => {
-        navigateWithRipple(target === 'sujal_os' ? '/sujalOS-spatial-command-deck' : '/');
-      },
-      toggleSound: () => {
-        void toggleSound();
-      },
-      setPerformanceTier: (nextTier: PerformanceMode) => setManualTier(nextTier),
-      playSuccessChime,
-    });
+    executeAgentActions([action], buildActionHandlers());
   };
 
   const submitPrompt = async (rawPrompt: string) => {
@@ -166,17 +168,30 @@ export default function SujalOSAgentConsole() {
 
       if (controller.signal.aborted) return;
 
+      const actions = Array.isArray(data.actions) ? data.actions : [];
       const assistantTurn: ConsoleTurn = {
         id: `assistant-${Date.now()}`,
         role: 'assistant',
         text: data.reply,
         usedLiveGitHub: Boolean(data.usedLiveGitHub),
-        actions: Array.isArray(data.actions) ? data.actions : [],
+        actions,
         suggestions: Array.isArray(data.suggestions) ? data.suggestions : [],
       };
 
       setTurns((prev) => [...prev, assistantTurn]);
       playSuccessChime();
+
+      if (actions.length > 0) {
+        const primaryLabel = describeAgentAction(actions[0]).replace(/^[↗◈⬇✓♪⚙]\s*/, '');
+        window.requestAnimationFrame(() => {
+          executeAgentActions(actions, buildActionHandlers());
+          window.dispatchEvent(
+            new CustomEvent('sujal:agent-toast', {
+              detail: { message: primaryLabel },
+            }),
+          );
+        });
+      }
     } catch (err: unknown) {
       if ((err as { name?: string }).name === 'AbortError') return;
       setError((err as Error).message || 'AI console encountered an error.');

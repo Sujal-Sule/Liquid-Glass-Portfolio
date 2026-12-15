@@ -9,7 +9,7 @@ dotenv.config();
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
 
   app.use(express.json());
   warmupContactMailer();
@@ -20,13 +20,21 @@ async function startServer() {
   });
 
   app.post('/api/agent', async (req, res) => {
-    const forwarded = req.headers['x-forwarded-for'];
-    const clientIp =
-      typeof forwarded === 'string' && forwarded.length > 0
-        ? forwarded.split(',')[0].trim()
-        : req.ip || 'unknown';
-    const result = await handlePortfolioAgentRequest(req.body, clientIp);
-    return res.status(result.status).json(result.body);
+    try {
+      const forwarded = req.headers['x-forwarded-for'];
+      const clientIp =
+        typeof forwarded === 'string' && forwarded.length > 0
+          ? forwarded.split(',')[0].trim()
+          : req.ip || 'unknown';
+      const result = await handlePortfolioAgentRequest(req.body, clientIp);
+      return res.status(result.status).json(result.body);
+    } catch (err) {
+      console.error('[api/agent] error:', err);
+      return res.status(500).json({
+        error:
+          'Unable to reach Sujal AI right now. Try quick commands below or email sujalsule31@gmail.com.',
+      });
+    }
   });
 
   if (process.env.NODE_ENV !== 'production') {

@@ -3,6 +3,7 @@ import {
   Type,
   type Content,
   type FunctionDeclaration,
+  type GenerateContentResponse,
   type Part,
 } from '@google/genai';
 import {
@@ -317,9 +318,23 @@ function buildSuggestions(
   return ['Open EchoBook Case Study', 'Live GitHub activity'];
 }
 
-function describeFallbackAction(actions: AgentClientAction[]): string {
+function extractSafeResponseText(response: GenerateContentResponse): string {
+  const parts = response.candidates?.[0]?.content?.parts;
+  if (!Array.isArray(parts)) return '';
+  return parts
+    .filter((part) => typeof part?.text === 'string' && !part.thought)
+    .map((part) => part.text ?? '')
+    .join('')
+    .trim();
+}
+
+function describeFallbackAction(actions: AgentClientAction[], usedLiveGitHub = false): string {
   const first = actions[0];
-  if (!first) return 'Ready to help with Sujal’s engineering background or projects.';
+  if (!first) {
+    return usedLiveGitHub
+      ? 'Fetched Sujal’s live GitHub repositories and recent activity.'
+      : 'Ready to help with Sujal’s engineering background or projects.';
+  }
   switch (first.type) {
     case 'navigate_to_section':
       return `Scrolling to **${first.sectionId}** section.`;
@@ -421,22 +436,19 @@ export async function handlePortfolioAgentRequest(
         },
       });
 
-      const calls = response.functionCalls;
-      if (!calls || calls.length === 0) {
-        finalReply = (response.text ?? '').trim();
+      const calls = response.functionCalls ?? [];
+      if (calls.length === 0) {
+        finalReply = extractSafeResponseText(response);
         break;
       }
 
-      const modelContent = response.candidates?.[0]?.content;
-      if (modelContent) {
-        contents.push(modelContent);
-      }
-
+      let hasServerToolCall = false;
       const responseParts: Part[] = [];
 
       for (const call of calls) {
         const callName = call.name ?? '';
         if (callName === 'get_live_github_activity') {
+          hasServerToolCall = true;
           const snapshot = await fetchLiveGitHubContext();
           usedLiveGitHub = true;
           responseParts.push({
@@ -468,16 +480,34 @@ export async function handlePortfolioAgentRequest(
         });
       }
 
+      const inlineText = extractSafeResponseText(response);
+
+      if (!hasServerToolCall) {
+        if (inlineText) {
+          finalReply = inlineText;
+        }
+        break;
+      }
+
+      const modelContent = response.candidates?.[0]?.content;
+      if (modelContent) {
+        contents.push(modelContent);
+      } else {
+        contents.push({
+          role: 'model',
+          parts: calls.map((call) => ({ functionCall: call })),
+        });
+      }
+
       contents.push({ role: 'user', parts: responseParts });
 
-      const partialText = (response.text ?? '').trim();
-      if (partialText && step === 2) {
-        finalReply = partialText;
+      if (inlineText && step === 2) {
+        finalReply = inlineText;
       }
     }
 
     if (!finalReply) {
-      finalReply = describeFallbackAction(collectedActions);
+      finalReply = describeFallbackAction(collectedActions, usedLiveGitHub);
     }
 
     return {
@@ -490,6 +520,7 @@ export async function handlePortfolioAgentRequest(
       },
     };
   } catch (error: unknown) {
+    console.error('[api/agent] error:', error);
     const err = error as { status?: number; message?: string };
     const statusCode = err.status === 429 ? 429 : 500;
     return {
