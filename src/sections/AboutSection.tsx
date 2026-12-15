@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { gsap, ScrollTrigger, useGSAP, scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
+import { gsap, useGSAP, scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
 import FadingVideo from '../components/FadingVideo';
 import EditorialHeading from '../components/EditorialHeading';
 import TelemetryScramble from '../components/TelemetryScramble';
 import LiquidGlass from '../components/LiquidGlass';
 import { useLiquidTilt } from '../hooks/useLiquidTilt';
+import { usePostPaintReady } from '../hooks/usePostPaintReady';
 
 const dossierMetrics = [
   { key: 'products', start: 0, target: 6, suffix: '+', label: 'SHIPPED PRODUCTS' },
@@ -24,25 +25,11 @@ export default function AboutSection() {
   const { ref: tiltStageRef, handlers: tiltHandlers } = useLiquidTilt<HTMLDivElement>({
     maxTilt: 4,
   });
-
-  useEffect(() => {
-    let cancelled = false;
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(() => {
-        if (!cancelled) {
-          ScrollTrigger.refresh();
-        }
-      });
-    } else {
-      ScrollTrigger.refresh();
-    }
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const postPaintReady = usePostPaintReady(150);
 
   useGSAP(
     () => {
+      if (!postPaintReady) return;
       const section = sectionRef.current;
       if (!section) return;
 
@@ -170,7 +157,7 @@ export default function AboutSection() {
 
       return () => mm.revert();
     },
-    { scope: sectionRef },
+    { scope: sectionRef, dependencies: [postPaintReady] },
   );
 
   return (

@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { gsap, SplitText, useGSAP, scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
+import { usePostPaintReady } from '../hooks/usePostPaintReady';
 import { Image, Film, Lightbulb } from 'lucide-react';
 import FadingVideo from '../components/FadingVideo';
 import LiquidGlass, { LiquidTiltSurface } from '../components/LiquidGlass';
@@ -35,9 +36,11 @@ export default function ExpertiseSection() {
   const playPortalLockRef = useRef(playPortalLock);
   playPortalLockRef.current = playPortalLock;
   const portalLockedSoundRef = useRef(false);
+  const postPaintReady = usePostPaintReady(90);
 
   useGSAP(
     () => {
+      if (!postPaintReady) return;
       const wrapper = wrapperRef.current;
       const portal = portalRef.current;
       const heading = headingRef.current;
@@ -279,7 +282,7 @@ export default function ExpertiseSection() {
 
       return () => mm.revert();
     },
-    { scope: wrapperRef },
+    { scope: wrapperRef, dependencies: [postPaintReady] },
   );
 
   return (

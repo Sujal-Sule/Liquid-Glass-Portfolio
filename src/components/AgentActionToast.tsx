@@ -9,10 +9,18 @@ import {
 } from '@/components/liquid-glass/glass-toast';
 import SujalAIGlyph from './SujalAIGlyph';
 
-export default function AgentActionToast() {
+export interface AgentToastPayload {
+  message?: string;
+  description?: string;
+}
+
+export default function AgentActionToast({
+  initialToast,
+}: {
+  initialToast?: AgentToastPayload | null;
+}) {
   useEffect(() => {
-    const onToast = (event: Event) => {
-      const detail = (event as CustomEvent<{ message?: string; description?: string }>).detail;
+    const showToast = (detail?: AgentToastPayload | null) => {
       const text = detail?.message?.trim();
       if (!text) return;
 
@@ -22,11 +30,19 @@ export default function AgentActionToast() {
       });
     };
 
+    if (initialToast) {
+      showToast(initialToast);
+    }
+
+    const onToast = (event: Event) => {
+      showToast((event as CustomEvent<AgentToastPayload>).detail);
+    };
+
     window.addEventListener('sujal:agent-toast', onToast);
     return () => {
       window.removeEventListener('sujal:agent-toast', onToast);
     };
-  }, []);
+  }, [initialToast]);
 
   return (
     <GlassToaster side="bottom" align="center" aria-label="Studio notifications">

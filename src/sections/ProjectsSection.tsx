@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { Link } from 'react-router-dom';
 import { gsap, ScrollTrigger, SplitText, useGSAP, scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
+import { usePostPaintReady } from '../hooks/usePostPaintReady';
 import { ArrowUpRight, Code2, Github, Globe } from 'lucide-react';
 import LiquidGlass, { LiquidTiltSurface } from '../components/LiquidGlass';
 import EditorialHeading from '../components/EditorialHeading';
@@ -181,6 +182,7 @@ export default function ProjectsSection() {
   );
   const [isStageInView, setIsStageInView] = useState(false);
   const [webglReady, setWebglReady] = useState(false);
+  const postPaintReady = usePostPaintReady(310);
 
   const registerProjectMedia = useCallback((id: string, el: HTMLElement | null) => {
     if (el) {
@@ -277,6 +279,7 @@ export default function ProjectsSection() {
 
   useGSAP(
     () => {
+      if (!postPaintReady) return;
       const section = sectionRef.current;
       if (!section) return;
 
@@ -521,7 +524,7 @@ export default function ProjectsSection() {
 
       return () => mm.revert();
     },
-    { scope: sectionRef, dependencies: [prefersReducedMotion] },
+    { scope: sectionRef, dependencies: [prefersReducedMotion, postPaintReady] },
   );
 
   const showHorizontalStage = !prefersReducedMotion;
@@ -904,7 +907,7 @@ export default function ProjectsSection() {
             <div className="w-8 h-8 sm:w-10 sm:h-10 liquid-glass rounded-xl flex items-center justify-center">
               <Code2 className="w-4 h-4 sm:w-5 sm:h-5 text-white/60" />
             </div>
-            <h3 className="text-xs uppercase tracking-widest text-white/40 font-body">More Builds</h3>
+            <h3 className="text-xs uppercase tracking-widest text-white/60 font-body">More Builds</h3>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">

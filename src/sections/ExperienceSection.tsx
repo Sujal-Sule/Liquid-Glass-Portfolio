@@ -4,6 +4,7 @@ import { gsap, ScrollTrigger, useGSAP, scheduleScrollTriggerRefresh } from '../l
 import LiquidGlass, { LiquidTiltSurface } from '../components/LiquidGlass';
 import EditorialHeading from '../components/EditorialHeading';
 import TelemetryScramble from '../components/TelemetryScramble';
+import { usePostPaintReady } from '../hooks/usePostPaintReady';
 
 interface ExperienceItem {
   index: string;
@@ -59,22 +60,26 @@ export default function ExperienceSection() {
 
   useEffect(() => {
     let cancelled = false;
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(() => {
-        if (!cancelled) {
-          ScrollTrigger.refresh();
-        }
-      });
-    } else {
-      ScrollTrigger.refresh();
+    if (!document.fonts?.ready) {
+      return () => {
+        cancelled = true;
+      };
     }
+    document.fonts.ready.then(() => {
+      if (!cancelled) {
+        scheduleScrollTriggerRefresh();
+      }
+    });
     return () => {
       cancelled = true;
     };
   }, []);
 
+  const postPaintReady = usePostPaintReady(210);
+
   useGSAP(
     () => {
+      if (!postPaintReady) return;
       const section = sectionRef.current;
       const rail = railRef.current;
       if (!section || !rail) return;
@@ -141,7 +146,7 @@ export default function ExperienceSection() {
 
       return () => mm.revert();
     },
-    { scope: sectionRef },
+    { scope: sectionRef, dependencies: [postPaintReady] },
   );
 
   const handleCardPointerMove = (e: MouseEvent<HTMLDivElement>) => {

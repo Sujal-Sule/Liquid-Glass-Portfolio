@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ElementType, type ReactNode } from 'react';
 import { gsap, SplitText, scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
+import { usePostPaintReady } from '../hooks/usePostPaintReady';
 
 interface EditorialHeadingProps {
   as?: ElementType;
@@ -25,10 +26,11 @@ export default function EditorialHeading({
   containerAnimation,
 }: EditorialHeadingProps) {
   const headingRef = useRef<HTMLElement | null>(null);
+  const postPaintReady = usePostPaintReady(160);
 
   useEffect(() => {
     const el = headingRef.current;
-    if (!el || !startWhen) return;
+    if (!el || !startWhen || (trigger === 'scroll' && !postPaintReady)) return;
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion || trigger === 'manual' || trigger === 'mount') {
@@ -90,7 +92,7 @@ export default function EditorialHeading({
       cancelled = true;
       ctx?.revert();
     };
-  }, [startWhen, trigger, delay, start, once, containerAnimation]);
+  }, [startWhen, trigger, postPaintReady, delay, start, once, containerAnimation]);
 
   return (
     <Component

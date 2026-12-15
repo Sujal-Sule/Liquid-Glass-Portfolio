@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ElementType } from 'react';
 import { gsap } from '../lib/gsapSetup';
+import { usePostPaintReady } from '../hooks/usePostPaintReady';
 
 interface TelemetryScrambleProps {
   text: string;
@@ -34,10 +35,11 @@ export default function TelemetryScramble({
 }: TelemetryScrambleProps) {
   const elRef = useRef<HTMLElement | null>(null);
   const minWidthLockedRef = useRef(false);
+  const postPaintReady = usePostPaintReady(220);
 
   useEffect(() => {
     const el = elRef.current;
-    if (!el || !startWhen) return;
+    if (!el || !startWhen || (trigger === 'scroll' && !postPaintReady)) return;
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) {
@@ -78,7 +80,7 @@ export default function TelemetryScramble({
     return () => {
       ctx.revert();
     };
-  }, [text, trigger, startWhen, delay, duration, revealDelay, speed, start, replayKey]);
+  }, [text, trigger, startWhen, postPaintReady, delay, duration, revealDelay, speed, start, replayKey]);
 
   return (
     <Component

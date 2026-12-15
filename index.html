@@ -5,7 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <style>
       html, body { background-color: #050507; }
+      html[data-intro-pending="1"] body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 99;
+        background-color: #050507;
+      }
     </style>
+    <script>
+      try {
+        if (
+          location.pathname === '/' &&
+          new URLSearchParams(location.search).get('intro') === '1' &&
+          !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+        ) {
+          document.documentElement.setAttribute('data-intro-pending', '1');
+        }
+      } catch {}
+    </script>
     <title>Sujal Sule | MERN Stack Developer, Python & Full-Stack Engineer | India</title>
     
     <!-- Favicons & App Manifest -->

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { GlassButton } from '@/components/liquid-glass';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { useCommandPalette } from '../context/CommandPaletteContext';
 import { usePreloader } from '../context/PreloaderContext';
 import { gsap } from '../lib/gsapSetup';
@@ -82,7 +82,7 @@ export default function CommandTrigger() {
         size="md"
         tint={0.35}
         data-cursor="pointer"
-        aria-label="Ask Sujal AI or open command palette"
+        aria-label="Ask AI or open command palette"
         aria-keyshortcuts="Meta+K Control+K Slash"
         disabled={!isPreloaderDone}
         onClick={openPalette}

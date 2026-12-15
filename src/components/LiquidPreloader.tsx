@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { gsap } from '../lib/gsapSetup';
 import { usePreloader } from '../context/PreloaderContext';
 
@@ -77,6 +77,10 @@ export default function LiquidPreloader() {
   const statusRef = useRef<HTMLSpanElement>(null);
   const counterRef = useRef<HTMLSpanElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    document.documentElement.removeAttribute('data-intro-pending');
+  }, []);
 
   useEffect(() => {
     const curtain = curtainRef.current;

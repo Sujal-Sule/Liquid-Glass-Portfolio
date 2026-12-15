@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
-import { GlassButton, GlassLens } from '@/components/liquid-glass';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassLens } from '@/components/liquid-glass/glass-lens';
 import { useSmoothScroll } from '../context/SmoothScrollContext';
 import { usePreloader } from '../context/PreloaderContext';
 import { useSound } from '../context/SoundContext';
 import { gsap, ScrollTrigger, useGSAP, scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
 import { forceMountSection } from '../lib/sectionPrewarm';
+import { usePostPaintReady } from '../hooks/usePostPaintReady';
 
 type NavSectionTarget =
   | 'portfolio'
@@ -67,6 +69,7 @@ export default function Navbar() {
   const { isPreloaderDone } = usePreloader();
   const { playGlassClick } = useSound();
   const hasEnteredNavRef = useRef(false);
+  const postPaintReady = usePostPaintReady(80);
 
   const lensTarget: NavSectionTarget | null =
     hoveredSection ?? (activeSection === 'contact' ? null : activeSection);
@@ -232,6 +235,7 @@ export default function Navbar() {
 
   useGSAP(
     () => {
+      if (!postPaintReady) return;
       const created: Array<{ id: SectionId; trigger: ScrollTrigger }> = [];
 
       const activateFromSpy = (id: SectionId) => {
@@ -321,7 +325,7 @@ export default function Navbar() {
         created.forEach(({ trigger }) => trigger.kill());
       };
     },
-    { scope: navRootRef },
+    { scope: navRootRef, dependencies: [postPaintReady] },
   );
 
   return (
@@ -347,7 +351,10 @@ export default function Navbar() {
           onClick={() => handleNavClick('portfolio')}
           className="w-10 !px-0 pointer-events-auto group text-white"
         >
-          <span className="font-heading italic text-xl lowercase transform -translate-y-0.5 group-hover:scale-110 transition-transform">
+          <span
+            aria-hidden="true"
+            className="font-heading italic text-xl lowercase transform -translate-y-0.5 group-hover:scale-110 transition-transform"
+          >
             ss
           </span>
         </GlassButton>

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { gsap, useGSAP, scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
+import { usePostPaintReady } from '../hooks/usePostPaintReady';
 import LiquidGlass from '../components/LiquidGlass';
 import EditorialHeading from '../components/EditorialHeading';
 import TelemetryScramble from '../components/TelemetryScramble';
@@ -45,9 +46,11 @@ const totalTechCount = stackRows.reduce((sum, row) => sum + row.skills.length, 0
 export default function TechStackSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const [hoveredRow, setHoveredRow] = useState<string | null>(null);
+  const postPaintReady = usePostPaintReady(260);
 
   useGSAP(
     () => {
+      if (!postPaintReady) return;
       const section = sectionRef.current;
       if (!section) return;
 
@@ -112,7 +115,7 @@ export default function TechStackSection() {
 
       return () => mm.revert();
     },
-    { scope: sectionRef },
+    { scope: sectionRef, dependencies: [postPaintReady] },
   );
 
   return (

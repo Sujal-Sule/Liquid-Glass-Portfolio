@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { Analytics } from '@vercel/analytics/react';
 import App from './App.tsx';
+import type { AgentToastPayload } from './components/AgentActionToast.tsx';
 import LiquidGlassFilter from './components/LiquidGlassFilter.tsx';
 import { SmoothScrollProvider } from './context/SmoothScrollContext.tsx';
 import { SoundProvider } from './context/SoundContext.tsx';
@@ -30,6 +31,22 @@ function DeferredGlobalChrome() {
   const [hasOpenedPalette, setHasOpenedPalette] = useState(false);
   const [hasOpenedCaseStudy, setHasOpenedCaseStudy] = useState(false);
   const [chromeReady, setChromeReady] = useState(false);
+  const [pendingToast, setPendingToast] = useState<AgentToastPayload | null>(null);
+  const [hasToastTriggered, setHasToastTriggered] = useState(false);
+
+  useEffect(() => {
+    const onToast = (event: Event) => {
+      const detail = (event as CustomEvent<AgentToastPayload>).detail;
+      if (!detail?.message?.trim()) return;
+      setPendingToast(detail);
+      setHasToastTriggered(true);
+    };
+
+    window.addEventListener('sujal:agent-toast', onToast);
+    return () => {
+      window.removeEventListener('sujal:agent-toast', onToast);
+    };
+  }, []);
 
   useEffect(() => {
     if (isOpen) setHasOpenedPalette(true);
@@ -61,7 +78,7 @@ function DeferredGlobalChrome() {
   return (
     <Suspense fallback={null}>
       {chromeReady && <LiquidCursor />}
-      {chromeReady && <AgentActionToast />}
+      {hasToastTriggered && <AgentActionToast initialToast={pendingToast} />}
       {(isOpen || hasOpenedPalette) && <CommandPalette />}
       {(activeCaseStudy || hasOpenedCaseStudy) && <ProjectCaseStudyOverlay />}
     </Suspense>

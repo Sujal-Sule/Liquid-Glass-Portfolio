@@ -96,7 +96,14 @@ export function PreloaderProvider({ children }: { children: ReactNode }) {
   }, [updateMilestones]);
 
   useEffect(() => {
-    if (!isCurtainMounted) return;
+    if (!isCurtainMounted) {
+      document.documentElement.removeAttribute('data-intro-pending');
+      return;
+    }
+
+    const coverFailsafeTimer = window.setTimeout(() => {
+      document.documentElement.removeAttribute('data-intro-pending');
+    }, 1800);
 
     try {
       window.sessionStorage.setItem(SESSION_KEY, '1');
@@ -142,6 +149,7 @@ export function PreloaderProvider({ children }: { children: ReactNode }) {
 
     return () => {
       cancelled = true;
+      window.clearTimeout(coverFailsafeTimer);
       window.clearTimeout(safetyTimer);
       window.removeEventListener('wheel', preventScroll);
       window.removeEventListener('touchmove', preventScroll);

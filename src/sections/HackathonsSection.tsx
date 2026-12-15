@@ -7,6 +7,7 @@ import TelemetryScramble from '../components/TelemetryScramble';
 import { useCaseStudy } from '../context/CaseStudyContext';
 import { usePerformance } from '../context/PerformanceContext';
 import { gsap, useGSAP } from '../lib/gsapSetup';
+import { usePostPaintReady } from '../hooks/usePostPaintReady';
 import { subscribeForceMount } from '../lib/sectionPrewarm';
 import proj1Img from '../assets/images/skillswap.webp';
 import proj2Img from '../assets/images/safepulse.webp';
@@ -169,8 +170,11 @@ export default function HackathonsSection() {
     return unsubscribe;
   }, []);
 
+  const postPaintReady = usePostPaintReady(360);
+
   useGSAP(
     () => {
+      if (!postPaintReady) return;
       const section = sectionRef.current;
       if (!section) return;
 
@@ -220,7 +224,7 @@ export default function HackathonsSection() {
 
       return () => mm.revert();
     },
-    { scope: sectionRef },
+    { scope: sectionRef, dependencies: [postPaintReady] },
   );
 
   const handleRowPointerMove = (clientX: number, clientY: number) => {

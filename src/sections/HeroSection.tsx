@@ -1,14 +1,15 @@
 import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { ArrowUpRight, Download } from 'lucide-react';
-import { GlassActionButton, GlassButton } from '@/components/liquid-glass';
+import { GlassActionButton } from '@/components/liquid-glass/glass-action-button';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 import EditorialHeading from '../components/EditorialHeading';
 import TelemetryScramble from '../components/TelemetryScramble';
 import LiquidGlass from '../components/LiquidGlass';
 import { useSmoothScroll } from '../context/SmoothScrollContext';
 import { usePreloader } from '../context/PreloaderContext';
 import { usePerformance } from '../context/PerformanceContext';
-import { gsap, ScrollTrigger } from '../lib/gsapSetup';
+import { gsap } from '../lib/gsapSetup';
 import { forceMountSection, scheduleIdle3DPreload } from '../lib/sectionPrewarm';
 
 const HeroObsidianCanvas = lazy(() => import('../components/HeroObsidianCanvas'));
@@ -16,8 +17,8 @@ const HeroObsidianCanvas = lazy(() => import('../components/HeroObsidianCanvas')
 const resumeUrl = import.meta.env.VITE_RESUME_URL || '/Sujal_Sule_Resume.pdf';
 
 const fadeInUp = {
-  initial: { filter: 'blur(10px)', opacity: 0, y: 20 },
-  animate: { filter: 'blur(0px)', opacity: 1, y: 0 },
+  initial: { opacity: 0, y: 20 },
+  animate: { opacity: 1, y: 0 },
   transition: { duration: 0.8, ease: 'easeOut' as const },
 };
 
@@ -115,22 +116,6 @@ export default function HeroSection() {
       scheduleIdle3DPreload();
     }
   }, [isPreloaderDone, isEvaluated, tier]);
-
-  useEffect(() => {
-    let cancelled = false;
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(() => {
-        if (!cancelled) {
-          ScrollTrigger.refresh();
-        }
-      });
-    } else {
-      ScrollTrigger.refresh();
-    }
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     const backdrop = backdropRef.current;

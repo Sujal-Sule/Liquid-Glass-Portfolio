@@ -34,7 +34,22 @@ export default defineConfig(({ mode }) => {
             }
             if (id.includes('/node_modules/gsap/')) return 'vendor-gsap';
             if (id.includes('/node_modules/lenis/')) return 'vendor-lenis';
-            if (id.includes('/node_modules/@ui-sdk/')) return 'vendor-uisdk';
+            if (id.includes('/node_modules/@ui-sdk/')) {
+              if (
+                id.includes('/popover') ||
+                id.includes('/slider') ||
+                id.includes('/switch') ||
+                id.includes('/popup') ||
+                id.includes('/toast') ||
+                id.includes('/tabs') ||
+                id.includes('/select') ||
+                id.includes('/toolbar') ||
+                id.includes('/field')
+              ) {
+                return undefined;
+              }
+              return 'vendor-uisdk';
+            }
             if (id.includes('/node_modules/lucide-react/')) return 'vendor-icons';
             if (
               /\/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler|react-helmet-async)\//.test(

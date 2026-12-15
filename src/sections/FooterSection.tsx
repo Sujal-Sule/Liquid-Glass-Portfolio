@@ -7,6 +7,7 @@ import { useSmoothScroll } from '../context/SmoothScrollContext';
 import { useRouteTransition } from '../context/RouteTransitionContext';
 import { useSound } from '../context/SoundContext';
 import { gsap, useGSAP, scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
+import { usePostPaintReady } from '../hooks/usePostPaintReady';
 
 const EMAIL = 'sujalsule31@gmail.com';
 
@@ -56,8 +57,11 @@ export default function FooterSection() {
     return () => window.clearInterval(timer);
   }, []);
 
+  const postPaintReady = usePostPaintReady(400);
+
   useGSAP(
     () => {
+      if (!postPaintReady) return;
       const footer = footerRef.current;
       const wordmarkEl = footer?.querySelector<HTMLElement>('[data-footer-wordmark]');
       if (!footer || !wordmarkEl) return;
@@ -89,7 +93,7 @@ export default function FooterSection() {
 
       return () => mm.revert();
     },
-    { scope: footerRef },
+    { scope: footerRef, dependencies: [postPaintReady] },
   );
 
   const handleCopy = () => {

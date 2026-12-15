@@ -30,6 +30,7 @@ export default function FadingVideo({
   const containerRef = useRef<HTMLDivElement>(null);
   const fadeRequestId = useRef<number | null>(null);
   
+  const [shouldLoad, setShouldLoad] = useState(false);
   const [isInView, setIsInView] = useState(false);
   const hasFadedIn = useRef(false);
 
@@ -62,22 +63,28 @@ export default function FadingVideo({
     fadeRequestId.current = requestAnimationFrame(animate);
   };
 
-  // Intersection Observer to safely pause playback when off-screen for CPU/GPU efficiency
+  // Intersection Observer to defer video src attachment until near viewport and pause off-screen
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
     if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
+      setShouldLoad(true);
       setIsInView(true);
       return;
     }
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        setIsInView(entry.isIntersecting);
+        if (entry.isIntersecting) {
+          setShouldLoad(true);
+          setIsInView(true);
+        } else {
+          setIsInView(false);
+        }
       },
       {
-        rootMargin: '150px', // Strict margin to ensure off-screen videos pause immediately to save GPU threads
+        rootMargin: '300px',
         threshold: 0,
       }
     );
@@ -99,7 +106,7 @@ export default function FadingVideo({
   // Control video play/pause and opacity fade-in
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || !shouldLoad) return;
 
     const syncPlaybackRate = () => {
       video.defaultPlaybackRate = playbackRate;
@@ -137,7 +144,7 @@ export default function FadingVideo({
       }
       video.removeEventListener('playing', handlePlaying);
     };
-  }, [isInView, maxOpacity, playbackRate, src]);
+  }, [shouldLoad, isInView, maxOpacity, playbackRate, src]);
 
   const maskStyle: CSSProperties = softMask
     ? {
@@ -151,6 +158,7 @@ export default function FadingVideo({
   return (
     <div
       ref={containerRef}
+      aria-hidden="true"
       className={className}
       style={{
         position: 'absolute',
@@ -165,7 +173,8 @@ export default function FadingVideo({
     >
       <video
         ref={videoRef}
-        src={src}
+        src={shouldLoad ? src : undefined}
+        aria-hidden="true"
         style={{
           opacity: 0,
           position: 'absolute',
@@ -175,11 +184,10 @@ export default function FadingVideo({
           objectFit: 'cover',
           ...style,
         }}
-        autoPlay
         muted
         playsInline
         loop
-        preload={preload}
+        preload={shouldLoad ? preload : 'none'}
         onLoadedMetadata={(e) => {
           e.currentTarget.defaultPlaybackRate = playbackRate;
           e.currentTarget.playbackRate = playbackRate;
