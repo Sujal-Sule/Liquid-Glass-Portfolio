@@ -12,11 +12,10 @@ import {
 } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
-import EditorialHeading from '../components/EditorialHeading';
 import LiquidGlass from '../components/LiquidGlass';
 import TelemetryScramble from '../components/TelemetryScramble';
 import { useSound } from '../context/SoundContext';
-import { useResumeDownloadSweep } from '../hooks/useResumeDownloadSweep';
+import { BRIGHT_SWEEP_COLORS, useResumeDownloadSweep } from '../hooks/useResumeDownloadSweep';
 import { resumeData } from '../data/resume';
 
 const PdfCanvasViewer = lazy(() => import('../components/PdfCanvasViewer'));
@@ -73,7 +72,7 @@ export default function ResumeSection() {
     <section
       id="resume"
       aria-label="Curriculum Vitae and Résumé"
-      className="relative pt-16 sm:pt-20 pb-16 sm:pb-20 px-6 sm:px-8 md:px-12 xl:px-16 overflow-x-clip"
+      className="relative pt-14 sm:pt-16 pb-16 sm:pb-20 px-6 sm:px-8 md:px-12 xl:px-16 overflow-x-clip"
     >
       <div
         aria-hidden="true"
@@ -85,22 +84,11 @@ export default function ResumeSection() {
       />
 
       <div className="relative z-10 w-full max-w-7xl mx-auto">
-        <div data-nav-anchor="" className="mb-8 sm:mb-10 max-w-2xl">
-          <div className="mb-4">
-            <TelemetryScramble
-              text="// CURRICULUM VITAE"
-              className="section-eyebrow inline-block"
-            />
-          </div>
-          <EditorialHeading
-            as="h2"
-            className="font-serif italic text-white text-[clamp(2.6rem,4.5vw,4.25rem)] leading-[0.98] font-display-section"
-          >
-            Résumé
-          </EditorialHeading>
-          <p className="mt-4 text-sm sm:text-base text-white/75 font-body font-light leading-relaxed prose-pretty">
-            Switch between the formatted PDF document and the clean interactive ATS breakdown—or download the ready-to-share copy directly.
-          </p>
+        <div data-nav-anchor="" className="mb-4 sm:mb-5">
+          <TelemetryScramble
+            text="// CURRICULUM VITAE"
+            className="section-eyebrow inline-block"
+          />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 lg:items-stretch">
@@ -223,10 +211,14 @@ export default function ResumeSection() {
                   aria-label={isDownloaded ? 'Downloaded' : 'Download Résumé (PDF)'}
                   data-cursor="pointer"
                   data-cursor-magnetic=""
-                  onPointerEnter={(e) => warmDownloadSweep(e.currentTarget, 'top')}
+                  onPointerEnter={(e) => warmDownloadSweep(e.currentTarget, 'center')}
                   onClick={(e) => {
                     playGlassClick();
-                    void triggerResumeDownload(e.currentTarget, { from: 'top', colors: null });
+                    void triggerResumeDownload(e.currentTarget, {
+                      from: 'center',
+                      colors: BRIGHT_SWEEP_COLORS,
+                      transparent: true,
+                    });
                   }}
                   className="bg-white text-neutral-950 font-semibold w-full justify-center"
                 >
@@ -240,7 +232,7 @@ export default function ResumeSection() {
             <LiquidGlass
               variant="sheet"
               refraction="none"
-              className="w-full h-full lg:min-h-[680px] rounded-[28px] p-3 sm:p-4 border border-white/[0.12] shadow-[0_24px_80px_rgba(0,0,0,0.58)] flex flex-col"
+              className="w-full h-full lg:min-h-[660px] rounded-[28px] p-3 sm:p-4 border border-white/[0.12] shadow-[0_24px_80px_rgba(0,0,0,0.58)] flex flex-col"
             >
               <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 px-1 border-b border-white/[0.08] shrink-0">
                 <GlassTabs<ResumeViewerMode>
@@ -268,10 +260,14 @@ export default function ResumeSection() {
                   icon={isDownloaded ? <Check /> : <Download />}
                   aria-label={isDownloaded ? 'Downloaded' : 'Download'}
                   data-cursor="pointer"
-                  onPointerEnter={(e) => warmDownloadSweep(e.currentTarget, 'top')}
+                  onPointerEnter={(e) => warmDownloadSweep(e.currentTarget, 'center')}
                   onClick={(e) => {
                     playGlassClick();
-                    void triggerResumeDownload(e.currentTarget, { from: 'top', colors: null });
+                    void triggerResumeDownload(e.currentTarget, {
+                      from: 'center',
+                      colors: BRIGHT_SWEEP_COLORS,
+                      transparent: true,
+                    });
                   }}
                   className="h-9 px-4 bg-white text-neutral-950 font-semibold"
                 >
@@ -532,10 +528,14 @@ export default function ResumeSection() {
                   <button
                     type="button"
                     data-cursor="pointer"
-                    onPointerEnter={(e) => warmDownloadSweep(e.currentTarget, 'top')}
+                    onPointerEnter={(e) => warmDownloadSweep(e.currentTarget, 'center')}
                     onClick={(e) => {
                       playGlassClick();
-                      void triggerResumeDownload(e.currentTarget, { from: 'top', colors: null });
+                      void triggerResumeDownload(e.currentTarget, {
+                        from: 'center',
+                        colors: BRIGHT_SWEEP_COLORS,
+                        transparent: true,
+                      });
                     }}
                     className="inline-flex items-center gap-1.5 text-white hover:text-[#99F6E4] transition-colors font-mono uppercase tracking-[0.12em] cursor-pointer"
                   >

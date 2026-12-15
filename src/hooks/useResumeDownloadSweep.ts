@@ -24,6 +24,29 @@ const NO_DARK_GATHER_TUNE = {
   dusk: 0,
   ripple: 0,
   letGo: 0,
+  run: 1400,
+  wave: {
+    travel: 2.3334,
+    rimFade: 1.75,
+    hairlineLinger: 0.35,
+    hairlineFade: 1.4,
+    particleLife: 1.4,
+    easeX1: 0.22,
+    easeY1: 1,
+    easeX2: 0.36,
+    easeY2: 1,
+    amplitude: 34,
+    lensWidth: 140,
+    aberration: 0.78,
+    swell: 22,
+    blur: 16,
+    blurAhead: 80,
+    blurBehind: 210,
+    lead: 115,
+    tail: 260,
+    strength: 0.78,
+    rimStrength: 0.72,
+  },
 } as const;
 
 export interface PreparedResumeDownload {
@@ -76,6 +99,7 @@ export function triggerPreparedPdfDownload(prepared: PreparedResumeDownload | nu
 export function useResumeDownloadSweep() {
   const [isDownloaded, setIsDownloaded] = useState(false);
   const resetTimerRef = useRef<number | null>(null);
+  const downloadTimerRef = useRef<number | null>(null);
   const isBusyRef = useRef(false);
   const warmedElementsRef = useRef(new WeakSet<Element>());
   const cancelWarmupsRef = useRef<Array<() => void>>([]);
@@ -84,6 +108,9 @@ export function useResumeDownloadSweep() {
     return () => {
       if (resetTimerRef.current !== null) {
         window.clearTimeout(resetTimerRef.current);
+      }
+      if (downloadTimerRef.current !== null) {
+        window.clearTimeout(downloadTimerRef.current);
       }
       cancelWarmupsRef.current.forEach((cancel) => cancel());
       cancelWarmupsRef.current = [];
@@ -104,7 +131,11 @@ export function useResumeDownloadSweep() {
   const triggerResumeDownload = useCallback(
     async (
       buttonEl: HTMLElement | null,
-      options?: { from?: SweepFrom; colors?: readonly string[] | null },
+      options?: {
+        from?: SweepFrom;
+        colors?: readonly string[] | null;
+        transparent?: boolean;
+      },
     ) => {
       if (isBusyRef.current) return;
       isBusyRef.current = true;
@@ -114,6 +145,10 @@ export function useResumeDownloadSweep() {
       const finalizeDownload = () => {
         if (downloadedOnce) return;
         downloadedOnce = true;
+        if (downloadTimerRef.current !== null) {
+          window.clearTimeout(downloadTimerRef.current);
+          downloadTimerRef.current = null;
+        }
         triggerPreparedPdfDownload(prepared);
         isBusyRef.current = false;
       };
@@ -138,14 +173,25 @@ export function useResumeDownloadSweep() {
         let started = false;
         if (buttonEl) {
           const { sweepPage, sweepFrom } = await loadSweepModule();
-          const from = options?.from ?? 'top';
+          const from = options?.from ?? 'center';
           started = sweepPage({
             ...sweepFrom(buttonEl, from),
             from,
-            colors: options?.colors === undefined ? null : options.colors,
+            colors: options?.colors === undefined ? BRIGHT_SWEEP_COLORS : options.colors,
+            transparent: options?.transparent ?? true,
             tune: NO_DARK_GATHER_TUNE,
             work: Promise.resolve(),
             change,
+            onStart: (waveDurationMs) => {
+              const triggerDelayMs = Math.round(waveDurationMs * 0.8);
+              if (downloadTimerRef.current !== null) {
+                window.clearTimeout(downloadTimerRef.current);
+              }
+              downloadTimerRef.current = window.setTimeout(() => {
+                downloadTimerRef.current = null;
+                finalizeDownload();
+              }, triggerDelayMs);
+            },
             onComplete: finalizeDownload,
           });
         }
@@ -155,6 +201,10 @@ export function useResumeDownloadSweep() {
           finalizeDownload();
         }
       } catch {
+        if (downloadTimerRef.current !== null) {
+          window.clearTimeout(downloadTimerRef.current);
+          downloadTimerRef.current = null;
+        }
         prepared?.revoke();
         isBusyRef.current = false;
       }

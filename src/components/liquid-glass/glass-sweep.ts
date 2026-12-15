@@ -617,18 +617,19 @@ function paletteOf(colors: readonly string[] | null, pal: (typeof SWEEP)['palett
   return { colors: [0, 1, 2, 3, 4, 5, 6].map((i) => at(i / 7)), ahead: blend(at(0.2), [255, 255, 255], 0.45), behind: blend(at(0.7), [0, 0, 0], 0.3) }
 }
 
-type WaveTurn = Pick<SweepOptions, 'keep' | 'under' | 'span' | 'above' | 'work' | 'change' | 'onComplete'> & {
+type WaveTurn = Pick<SweepOptions, 'keep' | 'under' | 'span' | 'above' | 'work' | 'change' | 'onStart' | 'onComplete'> & {
   point: { x: number; y: number }
   S: typeof SWEEP
   from: SweepFrom
   colors: readonly string[] | null
   taken: Pulled | null
+  transparent: boolean
   engine: NonNullable<ReturnType<typeof getGlassEngine>>
   w: Wave
 }
 
 /** The page turns behind the wave: the lean and the blow are the band's own, to the number; what crosses the screen after them is the wave. */
-function turnBehindWave({ point, keep, under, span, above, work, change, onComplete, S, from, colors, taken, engine, w }: WaveTurn) {
+function turnBehindWave({ point, keep, under, span, above, work, change, onStart, onComplete, S, from, colors, taken, transparent, engine, w }: WaveTurn) {
   let completed = false
   const notifyComplete = () => {
     if (completed) return
@@ -651,11 +652,12 @@ function turnBehindWave({ point, keep, under, span, above, work, change, onCompl
   const H = innerHeight
 
   // (A lean that a scroll ended on the way has left the page: the sweep starts one of its own, flat.)
-  const held = taken?.lean.canvas.isConnected ? taken : null
-  let lean: PageLean | null = held ? held.lean : leanAround(point, span, keep, above)
+  const held = !transparent && taken?.lean.canvas.isConnected ? taken : null
+  if (transparent) taken?.lean.end()
+  let lean: PageLean | null = transparent ? null : held ? held.lean : leanAround(point, span, keep, above)
   const leanFrom = held?.gather ?? 0
   const hazeFrom = held?.haze ?? 0
-  const sunk = sinking(keep, point, S.sink, leanFrom)
+  const sunk = transparent ? { to: () => {}, end: () => {} } : sinking(keep, point, S.sink, leanFrom)
   /** The work is done: the blow waits a beat (`SWEEP.beat`), for the success to show on what was pressed. */
   const after = () => (S.beat > 0 ? wait(S.beat) : undefined)
 
@@ -702,7 +704,7 @@ function turnBehindWave({ point, keep, under, span, above, work, change, onCompl
   const bs = Math.min(2, devicePixelRatio || 1, Math.sqrt(MOST / (W * H)))
   const PW = Math.max(1, Math.round(W * bs))
   const PH = Math.max(1, Math.round(H * bs))
-  const skip = (el: Element) => el.hasAttribute('data-glass-skip') || el === keep
+  const skip = (el: Element) => el.hasAttribute('data-glass-skip') || (!transparent && el === keep)
   const take = (which: 0 | 1, slot: 'content' | 'revealed') => {
     const picture = pictures[which]
     if (!picture.isConnected) document.body.appendChild(picture)
@@ -801,6 +803,7 @@ function turnBehindWave({ point, keep, under, span, above, work, change, onCompl
     runAt = performance.now()
     breakFrom = now.gather
     phase = 'run'
+    onStart?.(Math.round(total * 1000))
   }
   /** The wave over the page that is there, with no old page to carry: the new one took too long, or the browser gave no transition. */
   const alone = (changed: Promise<unknown>) =>
@@ -811,6 +814,21 @@ function turnBehindWave({ point, keep, under, span, above, work, change, onCompl
       requestAnimationFrame(run)
     })
   const turn = () => {
+    if (transparent) {
+      phase = 'turn'
+      renderer.clearScreen('revealed')
+      renderer.clear()
+      void Promise.resolve()
+        .then(change)
+        .catch(() => {})
+        .then(() => {
+          two = false
+          take(0, 'content')
+          document.body.appendChild(canvas)
+          requestAnimationFrame(run)
+        })
+      return
+    }
     phase = 'turn'
     // The page under the lean is about to be another page: its picture stays as it is.
     lean?.still()
@@ -949,7 +967,13 @@ function turnBehindWave({ point, keep, under, span, above, work, change, onCompl
       dots.count = count
       renderer.setSize(vw, vh)
       renderer.setBlur(style.blur)
-      renderer.render(front, style, rimLumps(p * total, vw, vh, 0, style.rimPulse), dots, { floor: 0, gain: 1, round: true, same: !two, release: two ? release : 0 })
+      renderer.render(front, style, rimLumps(p * total, vw, vh, 0, style.rimPulse), dots, {
+        floor: 0,
+        gain: 1,
+        round: true,
+        same: transparent || !two,
+        release: !transparent && two ? release : 0,
+      })
     }
     now = { gather, haze }
     lean?.lean(gather, haze)
@@ -1104,6 +1128,10 @@ export type SweepOptions = {
   work: Promise<unknown>
   /** Turns the page. It runs inside the view transition, so what it returns is waited for (200 ms at most). */
   change: () => unknown
+  /** Draw only the transparent luminous wave/rim/particles over the live DOM with no view transition blackout. */
+  transparent?: boolean
+  /** Runs when the wave crossing begins, receiving the wave duration in milliseconds. */
+  onStart?: (waveDurationMs: number) => void
   /** Runs when the wave finishes crossing the screen (inside transient user activation when possible). */
   onComplete?: () => void
 }
@@ -1112,7 +1140,7 @@ export type SweepOptions = {
  * Turns the page behind a band. `false` when nothing plays (reduced motion, no WebGL, no view
  * transitions, a hidden page, or a sweep already on the screen): `change` is not called then.
  */
-export function sweepPage({ at: point, keep, under = keep, span, above, tune, work, change, onComplete, ...own }: SweepOptions): boolean {
+export function sweepPage({ at: point, keep, under = keep, span, above, tune, work, change, transparent = false, onStart, onComplete, ...own }: SweepOptions): boolean {
   /** The numbers of this turn: `SWEEP`'s, with what this call brings of its own. */
   const S = { ...SWEEP, ...tune }
   const from = own.from ?? S.from
@@ -1123,7 +1151,7 @@ export function sweepPage({ at: point, keep, under = keep, span, above, tune, wo
   const engine = canSweep() && !playing ? getGlassEngine() : null
   // The wave, where it can be drawn (WebGL2); the band where it cannot.
   const w = engine && S.look === 'wave' ? waveOf() : null
-  if (engine && w) return turnBehindWave({ point, keep, under, span, above, work, change, onComplete, S, from, colors: given?.length ? given : null, taken, engine, w })
+  if (engine && w) return turnBehindWave({ point, keep, under, span, above, work, change, onStart, onComplete, S, from, colors: given?.length ? given : null, taken, transparent, engine, w })
   const b = engine && bandOf()
   if (!engine || !b) {
     taken?.lean.end()
@@ -1147,11 +1175,12 @@ export function sweepPage({ at: point, keep, under = keep, span, above, tune, wo
   const dpr = Math.min(2, devicePixelRatio || 1)
 
   // (A lean that a scroll ended on the way has left the page: the sweep starts one of its own, flat.)
-  const held = taken?.lean.canvas.isConnected ? taken : null
-  let lean: PageLean | null = held ? held.lean : leanAround(point, span, keep, above)
+  const held = !transparent && taken?.lean.canvas.isConnected ? taken : null
+  if (transparent) taken?.lean.end()
+  let lean: PageLean | null = transparent ? null : held ? held.lean : leanAround(point, span, keep, above)
   const leanFrom = held?.gather ?? 0
   const hazeFrom = held?.haze ?? 0
-  const sunk = sinking(keep, point, S.sink, leanFrom)
+  const sunk = transparent ? { to: () => {}, end: () => {} } : sinking(keep, point, S.sink, leanFrom)
   /** The work is done: the blow waits a beat (`SWEEP.beat`), for the success to show on what was pressed. */
   const after = () => (S.beat > 0 ? wait(S.beat) : undefined)
 
@@ -1314,9 +1343,20 @@ export function sweepPage({ at: point, keep, under = keep, span, above, tune, wo
     rampFrom = now.strength
     breakFrom = now.gather
     phase = 'run'
+    onStart?.(Math.round(S.run))
   }
   /** The pages are swapped inside a view transition, and the band runs once its pictures are up. */
   const turn = () => {
+    if (transparent) {
+      phase = 'turn'
+      void Promise.resolve()
+        .then(change)
+        .catch(() => {})
+        .then(() => {
+          requestAnimationFrame(run)
+        })
+      return
+    }
     phase = 'turn'
     // The page under the lean is about to be another page: its picture stays as it is.
     lean?.still()
