@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Github, Globe, Trophy } from 'lucide-react';
 import LiquidGlass from '../components/LiquidGlass';
@@ -245,10 +246,28 @@ export default function HackathonsSection() {
     lastXRef.current = clientX;
     const tilt = Math.max(-5, Math.min(5, deltaX * 0.22));
 
+    if (!hoveredKey) {
+      quickXRef.current(targetX, targetX);
+      quickYRef.current(targetY, targetY);
+      quickRotRef.current(0, 0);
+      return;
+    }
+
     quickXRef.current(targetX);
     quickYRef.current(targetY);
     quickRotRef.current(tilt);
   };
+
+  useEffect(() => {
+    if (!hoveredKey) return;
+    const clear = () => setHoveredKey(null);
+    window.addEventListener('scroll', clear, { passive: true });
+    window.addEventListener('blur', clear);
+    return () => {
+      window.removeEventListener('scroll', clear);
+      window.removeEventListener('blur', clear);
+    };
+  }, [hoveredKey]);
 
   const activeItem = hackathons.find(
     (item) => `${item.event}-${item.year}` === hoveredKey,
@@ -419,44 +438,47 @@ export default function HackathonsSection() {
         </ol>
       </div>
 
-      {canShowPreview && (
-        <div
-          ref={previewRef}
-          aria-hidden="true"
-          className={`pointer-events-none fixed top-0 left-0 z-40 w-[260px] h-[164px] rounded-[18px] overflow-hidden border border-white/[0.2] bg-[#050507]/90 shadow-[0_24px_60px_rgba(0,0,0,0.75)] transition-opacity duration-200 will-change-transform ${
-            activeItem ? 'opacity-100' : 'opacity-0'
-          }`}
-        >
-          {activeItem && (
-            <>
-              <img
-                src={activeItem.image}
-                alt=""
-                width={1600}
-                height={800}
-                loading="lazy"
-                decoding="async"
-                className="w-full h-full object-cover"
-              />
-              <div
-                className="absolute inset-0"
-                style={{
-                  background:
-                    'linear-gradient(180deg, rgba(255,255,255,0.08) 0%, transparent 35%, rgba(5,5,7,0.88) 100%)',
-                }}
-              />
-              <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-medium text-white truncate">
-                  {activeItem.project}
-                </span>
-                <span className="text-[10px] font-mono tabular-nums text-white/60">
-                  {activeItem.year}
-                </span>
-              </div>
-            </>
-          )}
-        </div>
-      )}
+      {canShowPreview &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={previewRef}
+            aria-hidden="true"
+            className={`pointer-events-none fixed top-0 left-0 z-[60] w-[260px] h-[164px] rounded-[18px] overflow-hidden border border-white/[0.2] bg-[#050507]/90 shadow-[0_24px_60px_rgba(0,0,0,0.75)] transition-opacity duration-200 will-change-transform ${
+              activeItem ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            {activeItem && (
+              <>
+                <img
+                  src={activeItem.image}
+                  alt=""
+                  width={1600}
+                  height={800}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-full object-cover"
+                />
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background:
+                      'linear-gradient(180deg, rgba(255,255,255,0.08) 0%, transparent 35%, rgba(5,5,7,0.88) 100%)',
+                  }}
+                />
+                <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-medium text-white truncate">
+                    {activeItem.project}
+                  </span>
+                  <span className="text-[10px] font-mono tabular-nums text-white/60">
+                    {activeItem.year}
+                  </span>
+                </div>
+              </>
+            )}
+          </div>,
+          document.body,
+        )}
     </section>
   );
 }

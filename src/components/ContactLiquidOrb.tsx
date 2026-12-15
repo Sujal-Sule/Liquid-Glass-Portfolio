@@ -256,7 +256,7 @@ function LiquidRibbonMesh({
     const targetRotY = spinRef.current + dampedPointerRef.current.x * 0.34;
     const targetPosX = dampedPointerRef.current.x * 0.22;
     const targetPosY =
-      Math.sin(timeRef.current * 0.45) * 0.08 + dampedPointerRef.current.y * 0.16;
+      -0.18 + Math.sin(timeRef.current * 0.45) * 0.08 + dampedPointerRef.current.y * 0.14;
 
     mesh.rotation.x = MathUtils.damp(mesh.rotation.x, targetRotX, 4.2, dt);
     mesh.rotation.y = MathUtils.damp(mesh.rotation.y, targetRotY, 4.2, dt);
@@ -276,8 +276,8 @@ function LiquidRibbonMesh({
       ref={(node) => {
         meshRef.current = node as unknown as Mesh | null;
       }}
-      position={[0, 0, 0]}
-      scale={0.82}
+      position={[0, -0.18, 0]}
+      scale={0.74}
       geometry={geometry}
       material={material}
     />
@@ -303,9 +303,9 @@ export default function ContactLiquidOrb({ containerRef, isInView }: ContactLiqu
       }`}
       style={{
         WebkitMaskImage:
-          'linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%)',
+          'linear-gradient(to bottom, transparent 0%, black 18%, black 88%, transparent 100%)',
         maskImage:
-          'linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%)',
+          'linear-gradient(to bottom, transparent 0%, black 18%, black 88%, transparent 100%)',
       }}
     >
       <Canvas
@@ -316,7 +316,7 @@ export default function ContactLiquidOrb({ containerRef, isInView }: ContactLiqu
           const dom = (gl as unknown as { domElement?: HTMLCanvasElement }).domElement;
           dom?.addEventListener('webglcontextlost', (ev) => ev.preventDefault(), false);
         }}
-        camera={{ position: [0, 0, 6.2], fov: 45 }}
+        camera={{ position: [0, 0, 7.4], fov: 45 }}
         style={{ width: '100%', height: '100%', pointerEvents: 'none' }}
       >
         <LiquidRibbonMesh

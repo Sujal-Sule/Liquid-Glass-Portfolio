@@ -19,6 +19,7 @@ const navLinks = [
   { name: 'Stack', target: 'stack' },
   { name: 'Projects', target: 'archives' },
   { name: 'Hackathons', target: 'hackathons' },
+  { name: 'Resume', target: 'resume' },
   { name: 'Contact', target: 'contact' },
 ];
 

@@ -17,7 +17,8 @@ type NavSectionTarget =
   | 'experience'
   | 'stack'
   | 'archives'
-  | 'hackathons';
+  | 'hackathons'
+  | 'resume';
 
 type SectionId = NavSectionTarget | 'contact';
 
@@ -29,6 +30,7 @@ const navLinks: ReadonlyArray<{ name: string; target: NavSectionTarget }> = [
   { name: 'Tech Stack', target: 'stack' },
   { name: 'Projects', target: 'archives' },
   { name: 'Hackathons', target: 'hackathons' },
+  { name: 'Résumé', target: 'resume' },
 ];
 
 const SCROLL_INTERRUPT_KEYS = new Set([
@@ -275,6 +277,7 @@ export default function Navbar() {
         'stack',
         'archives',
         'hackathons',
+        'resume',
         'contact',
       ];
 
@@ -373,9 +376,9 @@ export default function Navbar() {
               const isSelected = lensTarget === link.target;
               const isCurrentSection = activeSection === link.target;
               return (
-                <button
+                <a
                   key={link.target}
-                  type="button"
+                  href={`#${link.target}`}
                   role="tab"
                   aria-selected={isSelected}
                   aria-current={isCurrentSection ? 'location' : undefined}
@@ -389,7 +392,8 @@ export default function Navbar() {
                     prewarmTarget(link.target);
                   }}
                   onBlur={() => setHoveredSection(null)}
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.preventDefault();
                     prewarmTarget(link.target);
                     playGlassClick();
                     handleNavClick(link.target);
@@ -404,11 +408,11 @@ export default function Navbar() {
                     <span
                       aria-hidden="true"
                       data-glass-highlight=""
-                      className="pointer-events-none absolute inset-0 rounded-full bg-[#181B23] ring-1 ring-inset ring-white/[0.16] [[data-glass-moving]_&]:opacity-0"
+                      className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-neutral-800/90 [[data-glass-moving]_&]:opacity-0"
                     />
                   )}
                   <span className="relative z-20">{link.name}</span>
-                </button>
+                </a>
               );
             })}
           </div>

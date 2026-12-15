@@ -19,6 +19,7 @@ import {
   Compass,
   Copy,
   FileDown,
+  FileText,
   Github,
   Layers,
   Linkedin,
@@ -478,6 +479,19 @@ export default function CommandPalette() {
   const registry = useMemo<CommandItem[]>(() => {
     const fastTrack: CommandItem[] = [
       {
+        id: 'view-resume',
+        category: 'Recruiter Fast-Track',
+        label: 'View Resume',
+        subtitle: 'Scroll to Résumé showcase & live PDF viewer on /',
+        badge: 'CV',
+        keywords: ['resume', 'cv', 'view', 'interactive', 'curriculum vitae', 'biodata'],
+        icon: <FileText className="w-4 h-4 text-[#99F6E4]" />,
+        run: () => {
+          playGlassClick();
+          navigateSection('resume');
+        },
+      },
+      {
         id: 'resume-pdf',
         category: 'Recruiter Fast-Track',
         label: 'Download Resume (PDF)',
@@ -585,6 +599,13 @@ export default function CommandPalette() {
         subtitle: 'Competitions, awards & rapid prototypes',
         target: 'hackathons',
         keywords: ['hackathons', 'awards', 'wins', 'competitions', 'prizes'],
+      },
+      {
+        id: 'nav-resume',
+        label: 'Resume',
+        subtitle: 'CV snapshot, education, credentials & PDF download',
+        target: 'resume',
+        keywords: ['resume', 'cv', 'education', 'cgpa', 'credentials'],
       },
       {
         id: 'nav-contact',

@@ -3,9 +3,9 @@ import { motion } from 'motion/react';
 import { ArrowUpRight, Download } from 'lucide-react';
 import { GlassActionButton } from '@/components/liquid-glass/glass-action-button';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassLayer } from '@/components/liquid-glass/glass-layer';
 import EditorialHeading from '../components/EditorialHeading';
 import TelemetryScramble from '../components/TelemetryScramble';
-import LiquidGlass from '../components/LiquidGlass';
 import { useSmoothScroll } from '../context/SmoothScrollContext';
 import { usePreloader } from '../context/PreloaderContext';
 import { usePerformance } from '../context/PerformanceContext';
@@ -225,18 +225,19 @@ export default function HeroSection() {
             transition={{ ...fadeInUp.transition, delay: 0 }}
             className="mb-7 md:mb-8"
           >
-            <LiquidGlass
-              variant="strong"
-              shape="pill"
-              className="rounded-full flex items-center px-1.5 py-1.5 pr-4 text-xs md:text-[13px]"
+            <div
+              data-glass-host=""
+              data-glass-tone="dark"
+              className="relative rounded-full flex items-center px-1.5 py-1.5 pr-4 text-xs md:text-[13px] border border-white/15 bg-white/10 text-white shadow-sm backdrop-blur-md"
             >
+              <GlassLayer material="clear" tint={0.35} swell={false} pull={false} />
               <span className="bg-white text-black px-3 py-1 text-xs md:text-[13px] font-semibold rounded-full mr-3">
                 Sujal Sule
               </span>
               <span className="text-xs md:text-[13px] text-white/95 font-light inline-block">
                 Full-Stack AI &amp; Product Engineer
               </span>
-            </LiquidGlass>
+            </div>
           </motion.div>
 
           <EditorialHeading

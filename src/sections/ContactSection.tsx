@@ -244,6 +244,11 @@ export default function ContactSection() {
 
       <div
         aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-40 sm:h-48 z-[5] bg-gradient-to-b from-[#050507] via-[#050507]/60 to-transparent"
+      />
+
+      <div
+        aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-10"
         style={{
           background:

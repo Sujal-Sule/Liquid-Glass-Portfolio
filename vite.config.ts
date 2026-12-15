@@ -42,6 +42,7 @@ export default defineConfig(({ mode }) => {
                 id.includes('/popup') ||
                 id.includes('/toast') ||
                 id.includes('/tabs') ||
+                id.includes('/segmented-control') ||
                 id.includes('/select') ||
                 id.includes('/toolbar') ||
                 id.includes('/field')

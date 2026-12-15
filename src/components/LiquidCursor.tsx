@@ -25,6 +25,11 @@ function detectDesktopMouseCapable(): boolean {
   );
 }
 
+function resolveCursorSurface(target: EventTarget | null): 'dark' | 'light' {
+  const el = target instanceof Element ? target : null;
+  return el?.closest('[data-cursor-surface="light"]') ? 'light' : 'dark';
+}
+
 function resolveCursorContext(target: EventTarget | null): {
   mode: CursorMode;
   magneticEl: HTMLElement | null;
@@ -88,6 +93,7 @@ export default function LiquidCursor() {
   const hasPointerRef = useRef(false);
   const isInsideDocRef = useRef(false);
   const modeRef = useRef<CursorMode>('default');
+  const surfaceRef = useRef<'dark' | 'light'>('dark');
   const pressedRef = useRef(false);
   const copiedFlashRef = useRef(false);
   const magneticElRef = useRef<HTMLElement | null>(null);
@@ -449,7 +455,18 @@ export default function LiquidCursor() {
 
       gsap.ticker.add(tickerUpdate);
 
+      const syncSurfaceFromTarget = (target: EventTarget | null) => {
+        const nextSurface = resolveCursorSurface(target);
+        if (surfaceRef.current !== nextSurface) {
+          surfaceRef.current = nextSurface;
+          root.dataset.cursorSurface = nextSurface;
+        } else if (!root.dataset.cursorSurface) {
+          root.dataset.cursorSurface = nextSurface;
+        }
+      };
+
       const updateContextFromTarget = (target: EventTarget | null) => {
+        syncSurfaceFromTarget(target);
         if (pressedRef.current) return;
         if (target === lastEventTargetRef.current) return;
         lastEventTargetRef.current = target;
@@ -533,6 +550,7 @@ export default function LiquidCursor() {
         if (e.pointerType === 'touch') return;
         document.body.classList.add('has-liquid-cursor');
         isInsideDocRef.current = true;
+        syncSurfaceFromTarget(e.target);
 
         const { mode, magneticEl } = resolveCursorContext(e.target);
         modeRef.current = mode;
@@ -601,11 +619,24 @@ export default function LiquidCursor() {
         scheduleTopLayerPromote();
       };
 
+      let scrollSyncRaf: number | null = null;
+      const onScrollSync = () => {
+        if (!hasPointerRef.current || !isInsideDocRef.current || scrollSyncRaf !== null) return;
+        scrollSyncRaf = window.requestAnimationFrame(() => {
+          scrollSyncRaf = null;
+          const under = document.elementFromPoint(pointerX, pointerY);
+          if (under) {
+            syncSurfaceFromTarget(under);
+          }
+        });
+      };
+
       window.addEventListener('pointermove', onPointerMove, { capture: true, passive: true });
       window.addEventListener('pointerover', onPointerOver, { capture: true, passive: true });
       window.addEventListener('pointerdown', onPointerDown, { capture: true, passive: true });
       window.addEventListener('pointerup', onPointerUpOrCancel, { capture: true, passive: true });
       window.addEventListener('pointercancel', onPointerUpOrCancel, { capture: true, passive: true });
+      window.addEventListener('scroll', onScrollSync, { capture: true, passive: true });
       window.addEventListener('toggle', onToggle, { capture: true });
       window.addEventListener('pointerdown', onLayerInteractionCheck, { capture: true, passive: true });
       window.addEventListener('click', onLayerInteractionCheck, { capture: true, passive: true });
@@ -617,12 +648,14 @@ export default function LiquidCursor() {
       return () => {
         if (copiedTimer !== null) window.clearTimeout(copiedTimer);
         if (promoRaf !== null) window.cancelAnimationFrame(promoRaf);
+        if (scrollSyncRaf !== null) window.cancelAnimationFrame(scrollSyncRaf);
         gsap.ticker.remove(tickerUpdate);
         window.removeEventListener('pointermove', onPointerMove, { capture: true });
         window.removeEventListener('pointerover', onPointerOver, { capture: true });
         window.removeEventListener('pointerdown', onPointerDown, { capture: true });
         window.removeEventListener('pointerup', onPointerUpOrCancel, { capture: true });
         window.removeEventListener('pointercancel', onPointerUpOrCancel, { capture: true });
+        window.removeEventListener('scroll', onScrollSync, { capture: true });
         window.removeEventListener('toggle', onToggle, { capture: true });
         window.removeEventListener('pointerdown', onLayerInteractionCheck, { capture: true });
         window.removeEventListener('click', onLayerInteractionCheck, { capture: true });
@@ -678,7 +711,7 @@ export default function LiquidCursor() {
     >
       <div
         ref={microGlintRef}
-        className="fixed top-0 left-0 w-[7px] h-[7px] rounded-full opacity-0 will-change-transform"
+        className="liquid-cursor-glint fixed top-0 left-0 w-[7px] h-[7px] rounded-full opacity-0 will-change-transform"
         style={{
           background:
             'radial-gradient(circle, #FFFFFF 0%, rgba(153, 246, 228, 0.85) 48%, rgba(20, 184, 166, 0) 100%)',
@@ -733,7 +766,7 @@ export default function LiquidCursor() {
 
       <div
         ref={dartRef}
-        className="fixed top-0 left-0 w-[28px] h-[28px] will-change-transform"
+        className="liquid-cursor-dart-wrap fixed top-0 left-0 w-[28px] h-[28px] will-change-transform"
         style={{
           filter: 'drop-shadow(0 6px 14px rgba(0, 0, 0, 0.65))',
           background: 'transparent',
@@ -762,6 +795,7 @@ export default function LiquidCursor() {
           <path
             d="M 0.56 0.56 L 24.08 11.76 L 12.6 14.56 Z"
             fill="url(#crystalDartFacet)"
+            className="liquid-cursor-dart-facet"
             style={{ mixBlendMode: 'plus-lighter' }}
             opacity="0.75"
           />
@@ -769,6 +803,7 @@ export default function LiquidCursor() {
             d="M 0.56 0.56 L 24.08 11.76 L 12.6 14.56 L 8.68 25.2 Z"
             fill="none"
             stroke="url(#crystalDartRim)"
+            className="liquid-cursor-dart-rim"
             strokeWidth="1.35"
             strokeLinejoin="round"
           />
@@ -777,6 +812,7 @@ export default function LiquidCursor() {
             d="M 0.56 0.56 L 24.08 11.76 L 12.6 14.56 L 8.68 25.2 Z"
             fill="none"
             stroke="rgba(255, 255, 255, 0.94)"
+            className="liquid-cursor-dart-bright-rim"
             strokeWidth="1.35"
             strokeLinejoin="round"
             opacity="0"
@@ -785,6 +821,7 @@ export default function LiquidCursor() {
             d="M 1.1 1.1 L 12.45 14.3"
             fill="none"
             stroke="rgba(255, 255, 255, 0.78)"
+            className="liquid-cursor-dart-spine"
             strokeWidth="1.05"
             strokeLinecap="round"
             style={{ mixBlendMode: 'plus-lighter' }}

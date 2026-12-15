@@ -14,6 +14,7 @@ import ExperienceSection from './sections/ExperienceSection';
 import TechStackSection from './sections/TechStackSection';
 import ProjectsSection from './sections/ProjectsSection';
 import HackathonsSection from './sections/HackathonsSection';
+import ResumeSection from './sections/ResumeSection';
 import ContactSection from './sections/ContactSection';
 import FooterSection from './sections/FooterSection';
 
@@ -70,6 +71,10 @@ export default function App() {
 
         <div className="cv-section">
           <HackathonsSection />
+        </div>
+
+        <div className="cv-section">
+          <ResumeSection />
         </div>
 
         <div className="cv-section">
