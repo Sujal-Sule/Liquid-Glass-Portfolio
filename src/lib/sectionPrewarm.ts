@@ -5,7 +5,6 @@ const listeners = new Map<PrewarmSectionId, Set<() => void>>();
 
 let contactOrbPromise: Promise<unknown> | null = null;
 let projectsOverlayPromise: Promise<unknown> | null = null;
-let idlePreloadScheduled = false;
 
 export function preloadContactOrbChunk(): Promise<unknown> {
   if (!contactOrbPromise) {
@@ -57,19 +56,5 @@ export function subscribeForceMount(id: PrewarmSectionId, cb: () => void): () =>
 }
 
 export function scheduleIdle3DPreload(): void {
-  if (idlePreloadScheduled || typeof window === 'undefined') return;
-  idlePreloadScheduled = true;
-
-  const run = () => {
-    void preloadProjectsOverlayChunk();
-    void preloadContactOrbChunk();
-  };
-
-  window.setTimeout(() => {
-    if ('requestIdleCallback' in window) {
-      window.requestIdleCallback(run, { timeout: 2200 });
-    } else {
-      run();
-    }
-  }, 1200);
+  // Three.js overlays now load strictly via section IntersectionObserver or explicit CTA hover/click.
 }

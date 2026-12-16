@@ -45,7 +45,14 @@ export default defineConfig(({ mode }) => {
                 id.includes('/segmented-control') ||
                 id.includes('/select') ||
                 id.includes('/toolbar') ||
-                id.includes('/field')
+                id.includes('/field') ||
+                id.includes('/command') ||
+                id.includes('/dialog') ||
+                id.includes('/alert-dialog') ||
+                id.includes('/accordion') ||
+                id.includes('/menu') ||
+                id.includes('/input') ||
+                id.includes('/checkbox')
               ) {
                 return undefined;
               }

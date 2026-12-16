@@ -485,7 +485,7 @@ export default function ProjectsWebGLOverlay({
   isInView,
   onReady,
 }: ProjectsWebGLOverlayProps) {
-  const { tier } = usePerformance();
+  const { maxDpr } = usePerformance();
   const isHidden = useDocumentHidden();
   const [hasPaintedFirstFrame, setHasPaintedFirstFrame] = useState(false);
 
@@ -494,7 +494,7 @@ export default function ProjectsWebGLOverlay({
       <Canvas
         orthographic
         frameloop={(isInView || !hasPaintedFirstFrame) && !isHidden ? 'always' : 'never'}
-        dpr={tier === 'medium' ? 1 : [1, 1.5]}
+        dpr={maxDpr <= 1 ? 1 : [1, maxDpr]}
         gl={createWebGPURenderer}
         onCreated={({ gl }) => {
           const dom = (gl as unknown as { domElement?: HTMLCanvasElement }).domElement;

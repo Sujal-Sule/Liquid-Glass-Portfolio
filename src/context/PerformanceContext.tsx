@@ -9,12 +9,11 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { GlassButton } from '@/components/liquid-glass';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { setGlassPerformanceTier } from '../components/liquid-glass/engine';
 import LiquidGlass from '../components/LiquidGlass';
+import { getGpuProfile, type RendererBackendLabel } from '../lib/gpuProfile';
 import { usePreloader } from './PreloaderContext';
-
-type RendererBackendLabel = 'WEBGPU' | 'WEBGL2';
 
 export type PerformanceTier = 'high' | 'medium' | 'low';
 export type PerformanceMode = 'auto' | PerformanceTier;
@@ -23,20 +22,15 @@ const STORAGE_TIER_KEY = 'sujal_perf_tier';
 const SESSION_AUTO_TIER_KEY = 'sujal_auto_perf_tier';
 const LAG_PROMPT_DISMISSED_KEY = 'sujal_lag_prompt_dismissed';
 
-interface HardwareProbe {
-  hasGraphics: boolean;
-  isSoftwareRenderer: boolean;
-  rendererName: string;
-  cores: number;
-  memoryGb: number;
-}
-
 interface PerformanceContextValue {
   tier: PerformanceTier;
   mode: PerformanceMode;
   isEvaluated: boolean;
   isAuto: boolean;
   fps: number;
+  maxDpr: number;
+  ambientFpsCap: number | null;
+  preferWebGL2: boolean;
   setManualTier: (nextMode: PerformanceMode) => void;
 }
 
@@ -46,6 +40,9 @@ const PerformanceContext = createContext<PerformanceContextValue>({
   isEvaluated: false,
   isAuto: true,
   fps: 60,
+  maxDpr: 1.5,
+  ambientFpsCap: null,
+  preferWebGL2: false,
   setManualTier: () => {},
 });
 
@@ -55,52 +52,6 @@ export function usePerformance() {
 
 function isValidTier(value: string | null): value is PerformanceTier {
   return value === 'high' || value === 'medium' || value === 'low';
-}
-
-let cachedHardwareProbe: HardwareProbe | null = null;
-
-function probeHardware(): HardwareProbe {
-  if (cachedHardwareProbe) return cachedHardwareProbe;
-  if (typeof window === 'undefined' || typeof document === 'undefined') {
-    return {
-      hasGraphics: false,
-      isSoftwareRenderer: false,
-      rendererName: '',
-      cores: 4,
-      memoryGb: 4,
-    };
-  }
-
-  let hasGraphics = 'gpu' in navigator;
-  let rendererName = '';
-  let isSoftwareRenderer = false;
-
-  try {
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-    if (gl) {
-      hasGraphics = true;
-      const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
-      const rawRenderer = debugInfo
-        ? String(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) || '')
-        : String(gl.getParameter(gl.RENDERER) || '');
-      rendererName = rawRenderer;
-      isSoftwareRenderer = /swiftshader|llvmpipe|softpipe|mesa offscreen|microsoft basic render|lavapipe/i.test(
-        rawRenderer,
-      );
-    }
-  } catch {
-  }
-
-  const nav = navigator as Navigator & { deviceMemory?: number };
-  cachedHardwareProbe = {
-    hasGraphics,
-    isSoftwareRenderer,
-    rendererName,
-    cores: typeof navigator.hardwareConcurrency === 'number' ? navigator.hardwareConcurrency : 4,
-    memoryGb: typeof nav.deviceMemory === 'number' ? nav.deviceMemory : 4,
-  };
-  return cachedHardwareProbe;
 }
 
 function readSessionAutoTier(): PerformanceTier | null {
@@ -139,7 +90,7 @@ function evaluateInitialBoot(): { tier: PerformanceTier; mode: PerformanceMode }
   }
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const hw = probeHardware();
+  const hw = getGpuProfile();
   if (reducedMotion || !hw.hasGraphics) {
     return { tier: 'low', mode: 'auto' };
   }
@@ -171,7 +122,11 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
   const debugSpanRef = useRef<HTMLSpanElement | null>(null);
   const promptTriggeredRef = useRef(false);
   const backendRef = useRef<RendererBackendLabel>(
-    typeof navigator !== 'undefined' && 'gpu' in navigator ? 'WEBGPU' : 'WEBGL2',
+    (() => {
+      const profile = getGpuProfile();
+      if (profile.preferWebGL2) return 'WEBGL2';
+      return typeof navigator !== 'undefined' && 'gpu' in navigator ? 'WEBGPU' : 'WEBGL2';
+    })(),
   );
 
   useLayoutEffect(() => {
@@ -205,7 +160,7 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
         window.sessionStorage.removeItem(SESSION_AUTO_TIER_KEY);
       } catch {
       }
-      const hw = probeHardware();
+      const hw = getGpuProfile();
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const next: PerformanceTier = reducedMotion || !hw.hasGraphics ? 'low' : 'medium';
       isAutoRef.current = true;
@@ -249,7 +204,7 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
 
     let cancelled = false;
     let rafId: number | null = null;
-    const hw = probeHardware();
+    const hw = getGpuProfile();
     const sessionAuto = readSessionAutoTier();
 
     const updateDebugPill = (currentFps: number) => {
@@ -440,17 +395,21 @@ export function PerformanceProvider({ children }: { children: ReactNode }) {
     };
   }, [isEvaluated, isPreloaderDone, tier, mode, isDebugMode]);
 
-  const value = useMemo(
-    () => ({
+  const value = useMemo(() => {
+    const hw = getGpuProfile();
+    const maxDpr = tier === 'medium' ? 1 : hw.maxDpr;
+    return {
       tier,
       mode,
       isEvaluated,
       isAuto: mode === 'auto',
       fps: fpsRef.current,
+      maxDpr,
+      ambientFpsCap: hw.ambientFpsCap,
+      preferWebGL2: hw.preferWebGL2,
       setManualTier,
-    }),
-    [tier, mode, isEvaluated, setManualTier],
-  );
+    };
+  }, [tier, mode, isEvaluated, setManualTier]);
 
   return (
     <PerformanceContext.Provider value={value}>

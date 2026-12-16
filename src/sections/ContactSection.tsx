@@ -150,7 +150,7 @@ export default function ContactSection() {
           preloadObserver.disconnect();
         }
       },
-      { rootMargin: '250px 0px' },
+      { rootMargin: '200px 0px' },
     );
 
     const viewObserver = new IntersectionObserver(

@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ElementType, type ReactNode } from 'react';
-import { gsap, SplitText, scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
+import { gsap, SplitText, scheduleChunkedWork, scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
 import { usePostPaintReady } from '../hooks/usePostPaintReady';
 
 interface EditorialHeadingProps {
@@ -82,10 +82,14 @@ export default function EditorialHeading({
       if (!cancelled) scheduleScrollTriggerRefresh();
     };
 
+    const queueInitSplit = () => {
+      scheduleChunkedWork(initSplit, () => cancelled || !headingRef.current);
+    };
+
     if (document.fonts?.ready) {
-      document.fonts.ready.then(initSplit);
+      document.fonts.ready.then(queueInitSplit);
     } else {
-      initSplit();
+      queueInitSplit();
     }
 
     return () => {

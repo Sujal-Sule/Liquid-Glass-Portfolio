@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import { scheduleChunkedWork } from '../lib/gsapSetup';
 
 export function usePostPaintReady(delayMs = 0): boolean {
   const [ready, setReady] = useState(
-    () => typeof window !== 'undefined' && window.scrollY > 120,
+    () => typeof window !== 'undefined' && window.scrollY > 40,
   );
 
   useEffect(() => {
@@ -12,48 +13,42 @@ export function usePostPaintReady(delayMs = 0): boolean {
     let rafId: number | null = null;
     let rafId2: number | null = null;
     let timerId: number | null = null;
-    let idleId: number | null = null;
 
     const cleanup = () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       if (rafId2 !== null) window.cancelAnimationFrame(rafId2);
       if (timerId !== null) window.clearTimeout(timerId);
-      if (idleId !== null && typeof window.cancelIdleCallback === 'function') {
-        window.cancelIdleCallback(idleId);
-      }
-      window.removeEventListener('wheel', finish);
-      window.removeEventListener('touchstart', finish);
-      window.removeEventListener('scroll', finish);
-      window.removeEventListener('sujal:nav-jump', finish);
+      window.removeEventListener('wheel', finishNow);
+      window.removeEventListener('touchstart', finishNow);
+      window.removeEventListener('scroll', finishNow);
+      window.removeEventListener('sujal:nav-jump', finishNow);
     };
 
-    function finish() {
+    function finishNow() {
       if (cancelled) return;
       cleanup();
       setReady(true);
     }
 
-    window.addEventListener('wheel', finish, { passive: true, once: true });
-    window.addEventListener('touchstart', finish, { passive: true, once: true });
-    window.addEventListener('scroll', finish, { passive: true, once: true });
-    window.addEventListener('sujal:nav-jump', finish, { once: true });
+    function finishChunked() {
+      if (cancelled) return;
+      scheduleChunkedWork(() => {
+        if (cancelled) return;
+        cleanup();
+        setReady(true);
+      }, () => cancelled);
+    }
+
+    window.addEventListener('wheel', finishNow, { passive: true, once: true });
+    window.addEventListener('touchstart', finishNow, { passive: true, once: true });
+    window.addEventListener('scroll', finishNow, { passive: true, once: true });
+    window.addEventListener('sujal:nav-jump', finishNow, { once: true });
+
+    const effectiveDelay = Math.max(950, delayMs * 3);
 
     rafId = window.requestAnimationFrame(() => {
       rafId2 = window.requestAnimationFrame(() => {
-        const runIdle = () => {
-          if (cancelled) return;
-          if (typeof window.requestIdleCallback === 'function') {
-            idleId = window.requestIdleCallback(finish, { timeout: 450 });
-          } else {
-            finish();
-          }
-        };
-
-        if (delayMs > 0) {
-          timerId = window.setTimeout(runIdle, delayMs);
-        } else {
-          runIdle();
-        }
+        timerId = window.setTimeout(finishChunked, effectiveDelay);
       });
     });
 

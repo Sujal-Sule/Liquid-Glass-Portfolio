@@ -286,14 +286,14 @@ function LiquidRibbonMesh({
 
 export default function ContactLiquidOrb({ containerRef, isInView }: ContactLiquidOrbProps) {
   const { lenis } = useSmoothScroll();
-  const { tier } = usePerformance();
+  const { tier, maxDpr } = usePerformance();
   const isHidden = useDocumentHidden();
   const lenisRef = useRef<Lenis | null>(lenis);
   lenisRef.current = lenis;
   const [hasPaintedFirstFrame, setHasPaintedFirstFrame] = useState(false);
 
   const [tubularSegments, radialSegments] = tier === 'medium' ? [128, 34] : [176, 46];
-  const dprValue: number | [number, number] = tier === 'medium' ? 1 : [1, 1.5];
+  const dprValue: number | [number, number] = maxDpr <= 1 ? 1 : [1, maxDpr];
 
   return (
     <div

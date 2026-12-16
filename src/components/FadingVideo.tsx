@@ -11,6 +11,7 @@ interface FadingVideoProps {
   playbackRate?: number;
   /** Controls video preloading. Use 'auto' for above-fold hero, 'none' for below-fold. Default: 'none' */
   preload?: 'none' | 'metadata' | 'auto';
+  deferUntilScroll?: boolean;
 }
 
 const FADE_MS = 1000;
@@ -25,6 +26,7 @@ export default function FadingVideo({
   softMask = false,
   playbackRate = 1,
   preload = 'none',
+  deferUntilScroll = false,
 }: FadingVideoProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -74,26 +76,68 @@ export default function FadingVideo({
       return;
     }
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setShouldLoad(true);
-          setIsInView(true);
-        } else {
-          setIsInView(false);
-        }
-      },
-      {
-        rootMargin: '300px',
-        threshold: 0,
-      }
-    );
-
-    observer.observe(container);
-    return () => {
-      observer.unobserve(container);
+    let observer: IntersectionObserver | null = null;
+    const armObserver = () => {
+      if (observer) return;
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) {
+            setShouldLoad(true);
+            setIsInView(true);
+          } else {
+            setIsInView(false);
+          }
+        },
+        {
+          rootMargin: '250px',
+          threshold: 0,
+        },
+      );
+      observer.observe(container);
     };
-  }, []);
+
+    if (!deferUntilScroll || window.scrollY > 12) {
+      armObserver();
+      return () => {
+        observer?.disconnect();
+      };
+    }
+
+    const onScrollIntent = () => {
+      removeIntentListeners();
+      armObserver();
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.key === 'ArrowDown' ||
+        e.key === 'PageDown' ||
+        e.key === 'End' ||
+        e.key === ' '
+      ) {
+        onScrollIntent();
+      }
+    };
+
+    function removeIntentListeners() {
+      window.removeEventListener('scroll', onScrollIntent);
+      window.removeEventListener('wheel', onScrollIntent);
+      window.removeEventListener('touchmove', onScrollIntent);
+      window.removeEventListener('sujal:nav-jump', onScrollIntent);
+      window.removeEventListener('keydown', onKeyDown);
+    }
+
+    window.addEventListener('scroll', onScrollIntent, { passive: true });
+    window.addEventListener('wheel', onScrollIntent, { passive: true });
+    window.addEventListener('touchmove', onScrollIntent, { passive: true });
+    window.addEventListener('sujal:nav-jump', onScrollIntent);
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      removeIntentListeners();
+      observer?.disconnect();
+    };
+  }, [deferUntilScroll]);
 
   // Handle source changes - reset fade state
   useEffect(() => {

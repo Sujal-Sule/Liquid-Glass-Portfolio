@@ -10,7 +10,14 @@ import {
   type ReactNode,
 } from 'react';
 import { Link } from 'react-router-dom';
-import { gsap, ScrollTrigger, SplitText, useGSAP, scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
+import {
+  gsap,
+  ScrollTrigger,
+  SplitText,
+  useGSAP,
+  scheduleChunkedWork,
+  scheduleScrollTriggerRefresh,
+} from '../lib/gsapSetup';
 import { usePostPaintReady } from '../hooks/usePostPaintReady';
 import { ArrowUpRight, Code2, Github, Globe } from 'lucide-react';
 import LiquidGlass, { LiquidTiltSurface } from '../components/LiquidGlass';
@@ -257,7 +264,7 @@ export default function ProjectsSection() {
           preloadObserver.disconnect();
         }
       },
-      { rootMargin: '250px 0px' },
+      { rootMargin: '200px 0px' },
     );
 
     const viewObserver = new IntersectionObserver(
@@ -322,17 +329,26 @@ export default function ProjectsSection() {
 
         let cancelled = false;
 
-        panels.forEach((panel, index) => {
+        const panelNodes = panels.map((panel, index) => {
           const project = featuredProjects[index];
-          const titleEl = panel.querySelector<HTMLElement>('[data-slide-title]');
           const indexEl = panel.querySelector<HTMLElement>('[data-slide-index]');
-          const revealEls = gsap.utils.toArray<HTMLElement>('[data-slide-reveal]', panel);
-          const parallaxImg = panel.querySelector<HTMLElement>('[data-project-parallax-img]');
+          const measuredWidth = indexEl && project ? indexEl.getBoundingClientRect().width : 0;
+          return {
+            panel,
+            index,
+            project,
+            titleEl: panel.querySelector<HTMLElement>('[data-slide-title]'),
+            indexEl,
+            measuredWidth,
+            revealEls: gsap.utils.toArray<HTMLElement>('[data-slide-reveal]', panel),
+            parallaxImg: panel.querySelector<HTMLElement>('[data-project-parallax-img]'),
+          };
+        });
 
+        panelNodes.forEach(({ panel, index, project, titleEl, indexEl, measuredWidth, revealEls, parallaxImg }) => {
           if (indexEl && project) {
             const targetIndexText = `${project.indexLabel} / ${project.year}`;
-            const measured = indexEl.getBoundingClientRect().width;
-            if (measured > 0) indexEl.style.minWidth = `${Math.ceil(measured)}px`;
+            if (measuredWidth > 0) indexEl.style.minWidth = `${Math.ceil(measuredWidth)}px`;
 
             gsap.to(indexEl, {
               duration: 0.65,
@@ -396,10 +412,14 @@ export default function ProjectsSection() {
               });
             };
 
+            const queuePanelTitleSplit = () => {
+              scheduleChunkedWork(initPanelTitleSplit, () => cancelled);
+            };
+
             if (document.fonts?.ready) {
-              document.fonts.ready.then(initPanelTitleSplit);
+              document.fonts.ready.then(queuePanelTitleSplit);
             } else {
-              initPanelTitleSplit();
+              queuePanelTitleSplit();
             }
           }
 

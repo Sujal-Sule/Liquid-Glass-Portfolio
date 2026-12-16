@@ -1,5 +1,11 @@
 import { useRef } from 'react';
-import { gsap, SplitText, useGSAP, scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
+import {
+  gsap,
+  SplitText,
+  useGSAP,
+  scheduleChunkedWork,
+  scheduleScrollTriggerRefresh,
+} from '../lib/gsapSetup';
 import { usePostPaintReady } from '../hooks/usePostPaintReady';
 import { Image, Film, Lightbulb } from 'lucide-react';
 import FadingVideo from '../components/FadingVideo';
@@ -182,9 +188,11 @@ export default function ExpertiseSection() {
         };
 
         if (document.fonts?.ready) {
-          document.fonts.ready.then(initSplit);
+          document.fonts.ready.then(() =>
+            scheduleChunkedWork(initSplit, () => cancelled || !headingRef.current),
+          );
         } else {
-          initSplit();
+          scheduleChunkedWork(initSplit, () => cancelled || !headingRef.current);
         }
 
         return () => {
@@ -243,9 +251,11 @@ export default function ExpertiseSection() {
         };
 
         if (document.fonts?.ready) {
-          document.fonts.ready.then(initMobileSplit);
+          document.fonts.ready.then(() =>
+            scheduleChunkedWork(initMobileSplit, () => cancelled || !headingRef.current),
+          );
         } else {
-          initMobileSplit();
+          scheduleChunkedWork(initMobileSplit, () => cancelled || !headingRef.current);
         }
 
         gsap.fromTo(
@@ -309,6 +319,7 @@ export default function ExpertiseSection() {
             fadeTop={24}
             fadeBottom={24}
             playbackRate={0.45}
+            deferUntilScroll
           />
           <div
             aria-hidden="true"

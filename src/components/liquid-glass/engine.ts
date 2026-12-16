@@ -16,6 +16,8 @@
 // COPY THIS FILE VERBATIM. Do not rewrite or "simplify" the shader: the look comes
 // from the exact constants below. MIT — https://github.com/bilalgursen/liquid-glass
 
+import { getGpuProfile } from '../../lib/gpuProfile'
+
 export type Rgb = [number, number, number]
 export type Rgba = [number, number, number, number]
 
@@ -2804,9 +2806,26 @@ function createEngine(): GlassEngine | null {
 
   let raf = 0
   let last = 0
+  let lastAmbientDraw = 0
+  let lastDocHeight = document.documentElement.scrollHeight
+  let lastViewportWidth = window.innerWidth
+  let resizePauseUntil = 0
   const frame = (now: number) => {
     raf = 0
     if (dead) return
+    const cap = getGpuProfile().ambientFpsCap
+    const isInteractive = pointer.moved || beam.id !== -1 || drivers.size > 0
+    if (cap && !isInteractive && lastAmbientDraw > 0 && now - lastAmbientDraw < 1000 / cap - 1) {
+      wake()
+      return
+    }
+    const nextDocHeight = document.documentElement.scrollHeight
+    if (Math.abs(nextDocHeight - lastDocHeight) > 350 && window.innerWidth === lastViewportWidth) {
+      resizePauseUntil = now + 180
+    }
+    lastDocHeight = nextDocHeight
+    lastViewportWidth = window.innerWidth
+    lastAmbientDraw = now
     const dt = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / 60
     last = now
     const still = reduced.matches
@@ -2831,6 +2850,8 @@ function createEngine(): GlassEngine | null {
       nears.clear()
     }
     const due: { v: GlassView; refresh: boolean; repaint: boolean }[] = []
+    const plainDue: { v: GlassView; refresh: boolean; repaint: boolean; m: GlassLens | null }[] = []
+    const holdResize = now < resizePauseUntil
     let regroup = meltsChanged
     meltsChanged = false
     for (const v of views) {
@@ -2853,8 +2874,18 @@ function createEngine(): GlassEngine | null {
         v.repaint = false
         // Only the light moved: the layers are as they were, so they are not painted again.
         if (melts) due.push({ v, refresh, repaint: moving || refresh || again })
-        else draw(v, refresh, moving || refresh || again)
+        else {
+          if (holdResize && refresh && !moving && !glowing && shown.has(v)) {
+            v.dirty = true
+            running = true
+            continue
+          }
+          plainDue.push({ v, refresh, repaint: moving || refresh || again, m: v.lens(refresh) })
+        }
       }
+    }
+    for (const item of plainDue) {
+      draw(item.v, item.refresh, item.repaint, item.m)
     }
     if (melting && (due.length || regroup)) {
       const lensOf = new Map<GlassView, GlassLens | null>()
@@ -3249,7 +3280,7 @@ function resolveGlassDpr(): number {
   const domTier = document.documentElement.dataset.perfTier
   const effective = domTier === 'high' || domTier === 'medium' || domTier === 'low' ? domTier : glassPerfTier
   if (effective === 'medium' || effective === 'low') return 1
-  return Math.min(window.devicePixelRatio || 1, 1.5)
+  return Math.min(window.devicePixelRatio || 1, getGpuProfile().maxDpr)
 }
 
 export function setGlassPerformanceTier(tier: 'high' | 'medium' | 'low'): void {

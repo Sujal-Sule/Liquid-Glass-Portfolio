@@ -1,15 +1,19 @@
 import * as THREE from 'three/webgpu';
 import type { Renderer } from '@react-three/fiber';
+import { getGpuProfile, type RendererBackendLabel } from './gpuProfile';
 
-export type RendererBackendLabel = 'WEBGPU' | 'WEBGL2';
+export type { RendererBackendLabel };
 
 export interface CreateWebGPURendererOptions {
   preserveDrawingBuffer?: boolean;
 }
 
 let loggedBackend = false;
-let detectedBackend: RendererBackendLabel =
-  typeof navigator !== 'undefined' && 'gpu' in navigator ? 'WEBGPU' : 'WEBGL2';
+let detectedBackend: RendererBackendLabel = (() => {
+  const profile = getGpuProfile();
+  if (profile.preferWebGL2) return 'WEBGL2';
+  return typeof navigator !== 'undefined' && 'gpu' in navigator ? 'WEBGPU' : 'WEBGL2';
+})();
 
 export function getDetectedRendererBackend(): RendererBackendLabel {
   return detectedBackend;
@@ -43,11 +47,13 @@ export async function createWebGPURenderer(
     patchCanvasForPreserveDrawingBuffer(props.canvas);
   }
 
+  const gpuProfile = getGpuProfile();
   const renderer = new THREE.WebGPURenderer({
     ...(props as THREE.WebGPURendererParameters),
-    antialias: true,
+    antialias: !gpuProfile.preferWebGL2,
     alpha: true,
-    powerPreference: 'high-performance',
+    forceWebGL: gpuProfile.preferWebGL2,
+    powerPreference: gpuProfile.preferWebGL2 ? 'low-power' : 'high-performance',
   });
 
   await renderer.init();
