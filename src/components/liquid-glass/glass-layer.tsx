@@ -40,6 +40,7 @@
 
 import { isValidElement, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 
+import { hasHardwareWebGL } from '../../lib/gpuProfile'
 import { drawAround, drawDom } from './dom-snapshot'
 import {
   BUD,
@@ -292,6 +293,7 @@ ${TEMPO_CSS}
 /* No grey flash on a tap: the glass answers the press itself. */
 [data-glass-host],[data-glass-anchor]{-webkit-tap-highlight-color:transparent}
 [data-glass-host][data-glass-ready]{background:transparent!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+[data-glass-host]:not([data-glass-ready]):not([data-glass-tone="light"]){-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(255,255,255,.04)}
 @keyframes glass-marquee{to{transform:translateX(-50%)}}
 [data-glass-marquee]{animation:glass-marquee var(--glass-marquee-duration,5s) linear infinite}
 /* Swapped labels and icons rise from a soft blur; a check draws itself in. */
@@ -557,12 +559,26 @@ export function GlassLayer({
   )
 
   useEffect(() => {
-    if (disabled || nearViewport) return
+    if (disabled || nearViewport || !hasHardwareWebGL()) return
     const host = canvasRef.current?.parentElement
     if (!host) return
     let cancelled = false
     let rafId: number | null = null
     let timerId: number | null = null
+
+    const finish = () => {
+      if (cancelled) return
+      removeInteractionListeners()
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
+      if (timerId !== null) window.clearTimeout(timerId)
+      setNearViewport(true)
+    }
+
+    const removeInteractionListeners = () => {
+      window.removeEventListener('pointermove', finish)
+      window.removeEventListener('scroll', finish)
+      window.removeEventListener('touchstart', finish)
+    }
 
     const activate = () => {
       if (cancelled) return
@@ -570,11 +586,12 @@ export function GlassLayer({
         setNearViewport(true)
         return
       }
+      window.addEventListener('pointermove', finish, { passive: true, once: true })
+      window.addEventListener('scroll', finish, { passive: true, once: true })
+      window.addEventListener('touchstart', finish, { passive: true, once: true })
       rafId = window.requestAnimationFrame(() => {
         if (cancelled) return
-        timerId = window.setTimeout(() => {
-          if (!cancelled) setNearViewport(true)
-        }, 0)
+        timerId = window.setTimeout(finish, 140)
       })
     }
 
@@ -591,6 +608,7 @@ export function GlassLayer({
     return () => {
       cancelled = true
       io.disconnect()
+      removeInteractionListeners()
       if (rafId !== null) window.cancelAnimationFrame(rafId)
       if (timerId !== null) window.clearTimeout(timerId)
     }

@@ -53,58 +53,75 @@ export default function ResumeSection() {
     if (!target) return;
 
     if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
-      void preloadResumeViewer();
-      setShouldMountPdf(true);
       return;
     }
 
     let cancelled = false;
     let observer: IntersectionObserver | null = null;
-    let timerId: number | null = null;
-    let idleId: number | null = null;
 
     const activatePrewarmAndMount = () => {
       if (cancelled) return;
       void preloadResumeViewer();
       setShouldMountPdf(true);
       observer?.disconnect();
-      if (timerId !== null) window.clearTimeout(timerId);
-      if (idleId !== null && typeof window.cancelIdleCallback === 'function') {
-        window.cancelIdleCallback(idleId);
+      removeScrollListeners();
+    };
+
+    const armObserver = () => {
+      if (cancelled || observer) return;
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) {
+            activatePrewarmAndMount();
+          }
+        },
+        { rootMargin: '1400px 0px', threshold: 0 },
+      );
+      observer.observe(target);
+    };
+
+    const onFirstScroll = () => {
+      removeScrollListeners();
+      armObserver();
+    };
+
+    const onKeyScroll = (e: KeyboardEvent) => {
+      if (
+        e.key === 'ArrowDown' ||
+        e.key === 'PageDown' ||
+        e.key === 'End' ||
+        e.key === ' '
+      ) {
+        onFirstScroll();
       }
     };
 
-    observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          activatePrewarmAndMount();
-        }
-      },
-      { rootMargin: '1400px 0px', threshold: 0 },
-    );
-    observer.observe(target);
+    function removeScrollListeners() {
+      window.removeEventListener('scroll', onFirstScroll);
+      window.removeEventListener('wheel', onFirstScroll);
+      window.removeEventListener('touchmove', onFirstScroll);
+      window.removeEventListener('sujal:nav-jump', onFirstScroll);
+      window.removeEventListener('keydown', onKeyScroll);
+    }
 
     const onPrewarmEvent = () => activatePrewarmAndMount();
     window.addEventListener('sujal:resume-prewarm', onPrewarmEvent);
 
-    timerId = window.setTimeout(() => {
-      timerId = null;
-      if (cancelled) return;
-      if (typeof window.requestIdleCallback === 'function') {
-        idleId = window.requestIdleCallback(activatePrewarmAndMount, { timeout: 600 });
-      } else {
-        activatePrewarmAndMount();
-      }
-    }, 2500);
+    if (window.scrollY > 40) {
+      armObserver();
+    } else {
+      window.addEventListener('scroll', onFirstScroll, { passive: true, once: true });
+      window.addEventListener('wheel', onFirstScroll, { passive: true, once: true });
+      window.addEventListener('touchmove', onFirstScroll, { passive: true, once: true });
+      window.addEventListener('sujal:nav-jump', onFirstScroll, { once: true });
+      window.addEventListener('keydown', onKeyScroll);
+    }
 
     return () => {
       cancelled = true;
       window.removeEventListener('sujal:resume-prewarm', onPrewarmEvent);
+      removeScrollListeners();
       observer?.disconnect();
-      if (timerId !== null) window.clearTimeout(timerId);
-      if (idleId !== null && typeof window.cancelIdleCallback === 'function') {
-        window.cancelIdleCallback(idleId);
-      }
     };
   }, [shouldMountPdf]);
 
@@ -153,11 +170,11 @@ export default function ResumeSection() {
                     <MapPin className="w-3.5 h-3.5 text-[#14B8A6]" aria-hidden="true" />
                     <span>{resumeData.location}</span>
                   </p>
-                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-mono text-white/75">
+                  <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-mono text-white/75">
                     <a
                       href={resumeData.emailHref}
                       data-cursor="pointer"
-                      className="inline-flex items-center gap-1.5 hover:text-[#99F6E4] transition-colors"
+                      className="inline-flex items-center gap-1.5 min-h-[24px] py-1 hover:text-[#99F6E4] transition-colors"
                     >
                       <Mail className="w-3.5 h-3.5 text-[#99F6E4]" aria-hidden="true" />
                       <span>{resumeData.email}</span>
@@ -169,7 +186,7 @@ export default function ResumeSection() {
                         target="_blank"
                         rel="noopener noreferrer"
                         data-cursor="pointer"
-                        className="inline-flex items-center gap-1 hover:text-white transition-colors"
+                        className="inline-flex items-center gap-1 min-h-[24px] py-1 hover:text-white transition-colors"
                       >
                         <span>{item.display}</span>
                         <ArrowUpRight className="w-3 h-3 text-[#99F6E4]" aria-hidden="true" />

@@ -57,21 +57,19 @@ function DeferredGlobalChrome() {
   }, [activeCaseStudy]);
 
   useEffect(() => {
-    let cancelled = false;
-    const enable = () => {
-      if (!cancelled) setChromeReady(true);
+    if (typeof window === 'undefined') return;
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse' || event.pointerType === '') {
+        setChromeReady(true);
+        window.removeEventListener('pointermove', onPointerMove);
+      }
     };
-    if (typeof window.requestIdleCallback === 'function') {
-      const id = window.requestIdleCallback(enable, { timeout: 250 });
-      return () => {
-        cancelled = true;
-        window.cancelIdleCallback(id);
-      };
-    }
-    const timer = globalThis.setTimeout(enable, 40);
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
     return () => {
-      cancelled = true;
-      globalThis.clearTimeout(timer);
+      window.removeEventListener('pointermove', onPointerMove);
     };
   }, []);
 

@@ -16,7 +16,7 @@
 // COPY THIS FILE VERBATIM. Do not rewrite or "simplify" the shader: the look comes
 // from the exact constants below. MIT — https://github.com/bilalgursen/liquid-glass
 
-import { getGpuProfile } from '../../lib/gpuProfile'
+import { getGpuProfile, hasHardwareWebGL } from '../../lib/gpuProfile'
 
 export type Rgb = [number, number, number]
 export type Rgba = [number, number, number, number]
@@ -1610,6 +1610,7 @@ void main() {
 `
 
 function createEngine(): GlassEngine | null {
+  if (!hasHardwareWebGL()) return null
   const glCanvas = document.createElement('canvas')
   const gl = glCanvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false })
   if (!gl) return null
@@ -2885,10 +2886,11 @@ function createEngine(): GlassEngine | null {
       }
     }
     const frameStart = performance.now()
-    let drawnPlain = 0
+    let coldDrawn = 0
     for (let i = 0; i < plainDue.length; i++) {
       const item = plainDue[i]
-      if (drawnPlain >= 2 && item.refresh && performance.now() - frameStart > 14) {
+      const isCold = item.refresh || !shown.has(item.v)
+      if (coldDrawn >= 2 && isCold && performance.now() - frameStart > 16) {
         for (let j = i; j < plainDue.length; j++) {
           const rest = plainDue[j]
           rest.v.dirty = true
@@ -2898,7 +2900,7 @@ function createEngine(): GlassEngine | null {
         break
       }
       draw(item.v, item.refresh, item.repaint, item.m)
-      drawnPlain++
+      if (isCold) coldDrawn++
     }
     if (melting && (due.length || regroup)) {
       const lensOf = new Map<GlassView, GlassLens | null>()
@@ -2906,7 +2908,21 @@ function createEngine(): GlassEngine | null {
       const { changed, regrouped } = cohere(lensOf)
       // A button whose neighbours moved is drawn again too; one that melts into other glass now (or
       // no longer) paints what lies behind it again, leaving that glass out (or taking it back in).
-      for (const d of due) draw(d.v, d.refresh, d.repaint || regrouped.has(d.v), lensOf.get(d.v))
+      for (let i = 0; i < due.length; i++) {
+        const d = due[i]
+        const isCold = d.refresh || !shown.has(d.v)
+        if (coldDrawn >= 2 && isCold && performance.now() - frameStart > 22) {
+          for (let j = i; j < due.length; j++) {
+            const rest = due[j]
+            rest.v.dirty = true
+            if (rest.repaint) rest.v.repaint = true
+          }
+          running = true
+          break
+        }
+        draw(d.v, d.refresh, d.repaint || regrouped.has(d.v), lensOf.get(d.v))
+        if (isCold) coldDrawn++
+      }
       for (const v of changed) if (v.visible && !due.some((d) => d.v === v)) draw(v, false, regrouped.has(v), lensOf.get(v))
     }
     // A view may have woken the engine during this frame (a popup that has just gone back in

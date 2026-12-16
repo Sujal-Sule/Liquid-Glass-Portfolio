@@ -8,6 +8,7 @@ import TelemetryScramble from '../components/TelemetryScramble';
 import { useSmoothScroll } from '../context/SmoothScrollContext';
 import { usePreloader } from '../context/PreloaderContext';
 import { usePerformance } from '../context/PerformanceContext';
+import { hasHardwareWebGL } from '../lib/gpuProfile';
 import {
   BRIGHT_SWEEP_COLORS,
   prepareResumePdfDownload,
@@ -42,14 +43,7 @@ class CanvasErrorBoundary extends Component<CanvasErrorBoundaryProps, { hasError
 }
 
 function detectWebGLSupport(): boolean {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return false;
-  try {
-    if ('gpu' in navigator) return true;
-    const canvas = document.createElement('canvas');
-    return Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'));
-  } catch {
-    return false;
-  }
+  return hasHardwareWebGL();
 }
 
 export default function HeroSection() {
@@ -140,7 +134,7 @@ export default function HeroSection() {
           className="pointer-events-none absolute inset-0 z-0"
           style={{
             background:
-              'radial-gradient(ellipse 72% 52% at 50% 42%, rgba(226, 232, 240, 0.08) 0%, rgba(13, 148, 136, 0.11) 36%, rgba(5, 5, 7, 0) 74%)',
+              'radial-gradient(ellipse 78% 56% at 50% 42%, rgba(226, 232, 240, 0.09) 0%, rgba(13, 148, 136, 0.16) 34%, rgba(67, 56, 202, 0.08) 54%, rgba(5, 5, 7, 0) 76%), radial-gradient(ellipse 52% 38% at 62% 34%, rgba(20, 184, 166, 0.10) 0%, transparent 70%)',
           }}
         />
         {shouldRenderHeroCanvas && (

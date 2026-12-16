@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { hasHardwareWebGL } from '../lib/gpuProfile';
 import { usePreloader } from '../context/PreloaderContext';
 import { usePerformance } from '../context/PerformanceContext';
 import { useDocumentHidden } from '../hooks/useDocumentHidden';
@@ -186,7 +187,10 @@ export default function HeroObsidianCanvas({ containerRef, isInView }: HeroObsid
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !hasHardwareWebGL()) {
+      markHeroReady();
+      return;
+    }
 
     const attrs: WebGLContextAttributes = {
       alpha: false,
@@ -194,6 +198,7 @@ export default function HeroObsidianCanvas({ containerRef, isInView }: HeroObsid
       depth: false,
       stencil: false,
       preserveDrawingBuffer: true,
+      failIfMajorPerformanceCaveat: true,
       powerPreference: preferWebGL2 ? 'low-power' : 'high-performance',
     };
 

@@ -159,13 +159,13 @@ export default function FooterSection() {
           </div>
 
           <div className="flex flex-col sm:flex-row lg:justify-center flex-wrap items-start sm:items-center gap-x-5 gap-y-2.5">
-            <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-x-3 gap-y-1">
               {navLinks.map((link) => (
                 <button
                   key={link.target}
                   type="button"
                   onClick={() => handleNavClick(link.target)}
-                  className="text-xs font-body text-white/55 hover:text-white transition-colors cursor-pointer"
+                  className="text-xs font-body text-white/55 hover:text-white transition-colors cursor-pointer min-h-[24px] py-1 inline-flex items-center"
                 >
                   {link.name}
                 </button>
@@ -173,14 +173,14 @@ export default function FooterSection() {
               <Link
                 to="/blog"
                 onClick={() => playGlassClick()}
-                className="text-xs font-body text-white/70 hover:text-white transition-colors"
+                className="text-xs font-body text-white/70 hover:text-white transition-colors min-h-[24px] py-1 inline-flex items-center"
               >
                 Writing
               </Link>
               <Link
                 to="/tools/liquid-glass-generator"
                 onClick={() => playGlassClick()}
-                className="text-xs font-body text-white/70 hover:text-white transition-colors"
+                className="text-xs font-body text-white/70 hover:text-white transition-colors min-h-[24px] py-1 inline-flex items-center"
               >
                 Tools
               </Link>
@@ -188,14 +188,14 @@ export default function FooterSection() {
 
             <span aria-hidden="true" className="hidden sm:inline-block h-3 w-px bg-white/15" />
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               {socials.map((s) => (
                 <a
                   key={s.name}
                   href={s.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs font-body text-white/55 hover:text-white transition-colors inline-flex items-center gap-1 group"
+                  className="text-xs font-body text-white/55 hover:text-white transition-colors inline-flex items-center gap-1 min-h-[24px] py-1 group"
                 >
                   {s.name}
                   <ArrowUpRight className="w-3 h-3 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
