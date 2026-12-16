@@ -7,6 +7,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import type gsap from 'gsap';
+import { loadGsap } from '../lib/gsap';
 import { usePerformance } from '../context/PerformanceContext';
 
 export interface UseLiquidTiltOptions {
@@ -86,7 +87,7 @@ export function useLiquidTilt<T extends HTMLElement = HTMLDivElement>(
     }
 
     const promise = (async () => {
-      const { default: gsapLib } = await import('gsap');
+      const { gsap: gsapLib } = await loadGsap();
       const nodeEl = ref.current;
       if (!nodeEl || !enabled) return;
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ElementType, type ReactNode } from 'react';
+import type gsap from 'gsap';
 import { loadGsapSetup } from '../hooks/useDeferredGsap';
 import { usePostPaintReady } from '../hooks/usePostPaintReady';
 

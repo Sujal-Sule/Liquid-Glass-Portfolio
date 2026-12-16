@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
+import type gsap from 'gsap';
 import { ArrowUpRight, Github, Globe, Trophy } from 'lucide-react';
 import LiquidGlass from '../components/LiquidGlass';
 import EditorialHeading from '../components/EditorialHeading';
 import TelemetryScramble from '../components/TelemetryScramble';
 import { useCaseStudy } from '../context/CaseStudyContext';
 import { usePerformance } from '../context/PerformanceContext';
+import { loadGsap } from '../lib/gsap';
 import { loadGsapSetup, useDeferredGsap } from '../hooks/useDeferredGsap';
 import { usePostPaintReady } from '../hooks/usePostPaintReady';
 import { subscribeForceMount } from '../lib/sectionPrewarm';
@@ -114,12 +116,13 @@ export default function HackathonsSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const lastXRef = useRef<number>(0);
-  const quickXRef = useRef<ReturnType<typeof gsap.quickTo> | null>(null);
-  const quickYRef = useRef<ReturnType<typeof gsap.quickTo> | null>(null);
-  const quickRotRef = useRef<ReturnType<typeof gsap.quickTo> | null>(null);
+  const quickXRef = useRef<gsap.QuickToFunc | null>(null);
+  const quickYRef = useRef<gsap.QuickToFunc | null>(null);
+  const quickRotRef = useRef<gsap.QuickToFunc | null>(null);
 
   const { openCaseStudy } = useCaseStudy();
   const { tier } = usePerformance();
+  const postPaintReady = usePostPaintReady(360);
 
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [canShowPreview, setCanShowPreview] = useState(false);
@@ -141,17 +144,32 @@ export default function HackathonsSection() {
 
   useEffect(() => {
     const el = previewRef.current;
-    if (!canShowPreview || !el) {
+    if (!canShowPreview || !postPaintReady || !el) {
       quickXRef.current = null;
       quickYRef.current = null;
       quickRotRef.current = null;
       return;
     }
 
-    quickXRef.current = gsap.quickTo(el, 'x', { duration: 0.28, ease: 'power3.out' });
-    quickYRef.current = gsap.quickTo(el, 'y', { duration: 0.28, ease: 'power3.out' });
-    quickRotRef.current = gsap.quickTo(el, 'rotation', { duration: 0.35, ease: 'power3.out' });
-  }, [canShowPreview]);
+    let cancelled = false;
+    void loadGsap().then(({ gsap: gsapLib }) => {
+      const target = previewRef.current;
+      if (cancelled || !target) return;
+      quickXRef.current = gsapLib.quickTo(target, 'x', { duration: 0.28, ease: 'power3.out' });
+      quickYRef.current = gsapLib.quickTo(target, 'y', { duration: 0.28, ease: 'power3.out' });
+      quickRotRef.current = gsapLib.quickTo(target, 'rotation', {
+        duration: 0.35,
+        ease: 'power3.out',
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      quickXRef.current = null;
+      quickYRef.current = null;
+      quickRotRef.current = null;
+    };
+  }, [canShowPreview, postPaintReady]);
 
   useEffect(() => {
     const prewarmHackathons = () => {
@@ -181,8 +199,6 @@ export default function HackathonsSection() {
     const unsubscribe = subscribeForceMount('hackathons', prewarmHackathons);
     return unsubscribe;
   }, []);
-
-  const postPaintReady = usePostPaintReady(360);
 
   useDeferredGsap(
     postPaintReady,
@@ -241,7 +257,7 @@ export default function HackathonsSection() {
   );
 
   const handleRowPointerMove = (clientX: number, clientY: number) => {
-    if (!canShowPreview || !quickXRef.current || !quickYRef.current || !quickRotRef.current) return;
+    if (!canShowPreview) return;
 
     const previewWidth = 260;
     const previewHeight = 164;
@@ -257,6 +273,13 @@ export default function HackathonsSection() {
     const deltaX = clientX - lastXRef.current;
     lastXRef.current = clientX;
     const tilt = Math.max(-5, Math.min(5, deltaX * 0.22));
+
+    if (!quickXRef.current || !quickYRef.current || !quickRotRef.current) {
+      if (previewRef.current) {
+        previewRef.current.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) rotate(${hoveredKey ? tilt : 0}deg)`;
+      }
+      return;
+    }
 
     if (!hoveredKey) {
       quickXRef.current(targetX, targetX);
