@@ -310,10 +310,8 @@ void main() {
   // effect can be seen, so the hand-over to the page has no seam.
   float own = uFloor;
   if (own < 1.0) {
-    float moved = max(smoothstep(0.03, 0.4, length(s - p)), smoothstep(0.03, 0.4, length(split)));
-    own = max(own, max(moved, smoothstep(0.0, 0.6, radius)));
-    // (Ours, for a whole page: behind the front the page itself is the revealed screen already, so
-    // the canvas lets go of it uRelease points behind the front. 0: it keeps all of it, as the package does.)
+    float moved = max(smoothstep(0.12, 0.9, length(s - p)), smoothstep(0.08, 0.6, length(split)));
+    own = max(own, max(moved, smoothstep(0.35, 1.8, radius)));
     float kept = uRelease > 0.0 ? smoothstep(-uRelease - 40.0, -uRelease, w.d) : 1.0;
     if (uSame == 0 && uContent == 1) own = max(own, (1.0 - smoothstep(0.9, 1.0, cover)) * kept);
   }
@@ -810,6 +808,10 @@ export class WaveRenderer {
     const ph = this.canvas.height
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.viewport(0, 0, pw, ph)
+    if (this.alpha) {
+      gl.clearColor(0, 0, 0, 0)
+      gl.clear(gl.COLOR_BUFFER_BIT)
+    }
     gl.disable(gl.BLEND)
     const m = this.main
     gl.useProgram(m.p)

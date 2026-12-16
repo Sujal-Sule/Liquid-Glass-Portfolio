@@ -214,13 +214,13 @@ html[data-sweep] [data-glass-gather] { view-transition-name: sweep-lean !importa
 html[data-sweep] [data-sweep-band] { view-transition-name: sweep-band !important; }
 html[data-sweep] [data-sweep-kept] { view-transition-name: sweep-keep !important; }
 @keyframes sweep-hold { from { opacity: 1; } to { opacity: 1; } }
-html[data-sweep]::view-transition { pointer-events: none; }
-html[data-sweep]::view-transition-group(*) { animation: sweep-hold 86400s linear both; }
-html[data-sweep]::view-transition-image-pair(*) { isolation: auto; }
+html[data-sweep]::view-transition { pointer-events: none; background: transparent !important; }
+html[data-sweep]::view-transition-group(*) { animation: sweep-hold 86400s linear both; background: transparent !important; }
+html[data-sweep]::view-transition-image-pair(*) { isolation: auto; background: transparent !important; }
 html[data-sweep]::view-transition-old(*),
-html[data-sweep]::view-transition-new(*) { animation: none; mix-blend-mode: normal; opacity: 1; }
+html[data-sweep]::view-transition-new(*) { animation: none; mix-blend-mode: normal; opacity: 1; background: transparent !important; }
 html[data-sweep]::view-transition-old(root) { z-index: 2; }
-html[data-sweep]::view-transition-new(root) { z-index: 1; }
+html[data-sweep]::view-transition-new(root) { z-index: 1; opacity: 1 !important; animation: none !important; }
 html[data-sweep]::view-transition-group(sweep-lean) { z-index: 2147483645; }
 html[data-sweep]::view-transition-group(sweep-band) { z-index: 2147483646; }
 html[data-sweep]::view-transition-group(sweep-keep) { z-index: 2147483647; }
@@ -289,12 +289,8 @@ vec3 pal(float t) {
   return mix(uC3, uC0, k);
 }
 
-// The page under the band darkens a little while it leans in, least at the point it leans towards.
 vec4 dusked(vec4 c) {
-  if (uDusk <= 0.0) return c;
-  vec2 at = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
-  float near = exp(-distance(at, uOrigin) / (0.45 * min(uRes.x, uRes.y)));
-  return vec4(c.rgb, c.a + (1.0 - c.a) * uDusk * (1.0 - near));
+  return c;
 }
 
 void main() {
@@ -345,9 +341,8 @@ void main() {
     float a = max(far, 0.0) / (uWake * 0.3);
     vec3 wakeCol = b < 0.07 ? mix(uC3, uC2, b / 0.07) : b < 0.22 ? mix(uC2, uC1, (b - 0.07) / 0.15) : mix(uC1, uC0, clamp((b - 0.22) / 0.4, 0.0, 1.0));
     float wakeA = step(far, 0.0) * min(0.9 * exp(-b * 4.5) + 0.35 * (1.0 - smoothstep(0.35, 1.0, b)), 1.0);
-    float hazeA = step(0.0, far) * 0.45 * exp(-a * a * 1.6);
-    vec3 rgb = uC0 * 0.45 * hazeA + wakeCol * wakeA;
-    float alpha = hazeA + wakeA;
+    vec3 rgb = wakeCol * wakeA;
+    float alpha = wakeA;
 
     // Specks of light in the wake, each in a cell of its own, coming and going.
     vec2 cell = floor(at / (16.0 * uDpr));
@@ -374,7 +369,9 @@ void main() {
     alpha = alpha * (1.0 - line) + line;
 
     float k = min(uAlpha, 1.0);
-    gl_FragColor = dusked(vec4(rgb * uBrightness * k, alpha * k) * clear);
+    float outA = clamp(alpha * k * clear, 0.0, 1.0);
+    vec3 waveColor = clamp((rgb / max(alpha, 1e-4)) * uBrightness, 0.0, 1.0);
+    gl_FragColor = dusked(vec4(waveColor * outA, outA));
     return;
   }
 
@@ -412,7 +409,10 @@ void main() {
   float bodyA = intensity * uAlpha * entry;
   float high = band * uAlpha * entry * uSwell;
   vec3 emit = (col * fresnel * 0.55 + vec3(spec) * 1.1) * high;
-  gl_FragColor = dusked(vec4(col * bodyA + emit, min(bodyA + (fresnel * 0.4 + spec * 0.9) * high, 1.0)) * clear);
+  float rawA = min(bodyA + (fresnel * 0.4 + spec * 0.9) * high, 1.0);
+  float outA = clamp(rawA * clear, 0.0, 1.0);
+  vec3 waveColor = clamp((col * bodyA + emit) / max(rawA, 1e-4), 0.0, 1.0);
+  gl_FragColor = dusked(vec4(waveColor * outA, outA));
 }`
 
 type Band = {
@@ -614,7 +614,7 @@ function paletteOf(colors: readonly string[] | null, pal: (typeof SWEEP)['palett
     return { colors: [vivid, light, deep, pale, vivid, blend(light, pale, 0.5), blend(vivid, deep, 0.5)], ahead: pale, behind: deep }
   }
   const at = (t: number): RGB => [0, 1, 2].map((i) => clamp(pal.a[i] + pal.b[i] * Math.cos(2 * Math.PI * (pal.c[i] * t + pal.d[i]))) * 255) as RGB
-  return { colors: [0, 1, 2, 3, 4, 5, 6].map((i) => at(i / 7)), ahead: blend(at(0.2), [255, 255, 255], 0.45), behind: blend(at(0.7), [0, 0, 0], 0.3) }
+  return { colors: [0, 1, 2, 3, 4, 5, 6].map((i) => at(i / 7)), ahead: blend(at(0.2), [255, 255, 255], 0.45), behind: at(0.7) }
 }
 
 type WaveTurn = Pick<SweepOptions, 'keep' | 'under' | 'span' | 'above' | 'work' | 'change' | 'onStart' | 'onComplete'> & {
@@ -651,13 +651,11 @@ function turnBehindWave({ point, keep, under, span, above, work, change, onStart
   const W = innerWidth
   const H = innerHeight
 
-  // (A lean that a scroll ended on the way has left the page: the sweep starts one of its own, flat.)
-  const held = !transparent && taken?.lean.canvas.isConnected ? taken : null
-  if (transparent) taken?.lean.end()
-  let lean: PageLean | null = transparent ? null : held ? held.lean : leanAround(point, span, keep, above)
-  const leanFrom = held?.gather ?? 0
-  const hazeFrom = held?.haze ?? 0
-  const sunk = transparent ? { to: () => {}, end: () => {} } : sinking(keep, point, S.sink, leanFrom)
+  taken?.lean.end()
+  let lean: PageLean | null = null
+  const leanFrom = 0
+  const hazeFrom = 0
+  const sunk = { to: (_gather: number) => {}, end: () => {} }
   /** The work is done: the blow waits a beat (`SWEEP.beat`), for the success to show on what was pressed. */
   const after = () => (S.beat > 0 ? wait(S.beat) : undefined)
 
@@ -1140,9 +1138,9 @@ export type SweepOptions = {
  * Turns the page behind a band. `false` when nothing plays (reduced motion, no WebGL, no view
  * transitions, a hidden page, or a sweep already on the screen): `change` is not called then.
  */
-export function sweepPage({ at: point, keep, under = keep, span, above, tune, work, change, transparent = false, onStart, onComplete, ...own }: SweepOptions): boolean {
+export function sweepPage({ at: point, keep, under = keep, span, above, tune, work, change, transparent = true, onStart, onComplete, ...own }: SweepOptions): boolean {
   /** The numbers of this turn: `SWEEP`'s, with what this call brings of its own. */
-  const S = { ...SWEEP, ...tune }
+  const S = { ...SWEEP, ...tune, dusk: 0 }
   const from = own.from ?? S.from
   const given = own.colors !== undefined ? own.colors : S.colors
   // A slide may have the page leaning already: that lean is this sweep's from here on.
@@ -1174,13 +1172,11 @@ export function sweepPage({ at: point, keep, under = keep, span, above, tune, wo
   const H = innerHeight
   const dpr = Math.min(2, devicePixelRatio || 1)
 
-  // (A lean that a scroll ended on the way has left the page: the sweep starts one of its own, flat.)
-  const held = !transparent && taken?.lean.canvas.isConnected ? taken : null
-  if (transparent) taken?.lean.end()
-  let lean: PageLean | null = transparent ? null : held ? held.lean : leanAround(point, span, keep, above)
-  const leanFrom = held?.gather ?? 0
-  const hazeFrom = held?.haze ?? 0
-  const sunk = transparent ? { to: () => {}, end: () => {} } : sinking(keep, point, S.sink, leanFrom)
+  taken?.lean.end()
+  let lean: PageLean | null = null
+  const leanFrom = 0
+  const hazeFrom = 0
+  const sunk = { to: (_gather: number) => {}, end: () => {} }
   /** The work is done: the blow waits a beat (`SWEEP.beat`), for the success to show on what was pressed. */
   const after = () => (S.beat > 0 ? wait(S.beat) : undefined)
 
@@ -1523,8 +1519,9 @@ export function sweepPage({ at: point, keep, under = keep, span, above, tune, wo
     gl.uniform1f(at.uProgress, progress)
     gl.uniform1f(at.uAlpha, clamp(strength * S.alpha, 0, 1.5))
     gl.uniform1f(at.uUnderA, phase === 'run' ? kept(progress) : 1)
-    gl.uniform1f(at.uDusk, clamp(S.dusk) * clamp(gather))
+    gl.uniform1f(at.uDusk, 0)
     if (over) clear()
+    gl.clearColor(0, 0, 0, 0)
     gl.clear(gl.COLOR_BUFFER_BIT)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
     return true
