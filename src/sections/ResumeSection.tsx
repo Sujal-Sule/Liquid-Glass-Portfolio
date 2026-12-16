@@ -13,12 +13,15 @@ import {
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import LiquidGlass from '../components/LiquidGlass';
-import ResumePaperSkeleton from '../components/ResumePaperSkeleton';
 import TelemetryScramble from '../components/TelemetryScramble';
 import { useSound } from '../context/SoundContext';
 import { BRIGHT_SWEEP_COLORS, useResumeDownloadSweep } from '../hooks/useResumeDownloadSweep';
 import { resumeData } from '../data/resume';
-import { loadPdfCanvasViewerComponent, preloadResumeViewer } from '../lib/resumePrewarm';
+import {
+  hasResumePrewarmStarted,
+  loadPdfCanvasViewerComponent,
+  preloadResumeViewer,
+} from '../lib/resumePrewarm';
 
 const PdfCanvasViewer = lazy(loadPdfCanvasViewerComponent);
 
@@ -41,7 +44,7 @@ export default function ResumeSection() {
   const { playGlassClick } = useSound();
   const { isDownloaded, warmDownloadSweep, triggerResumeDownload } = useResumeDownloadSweep();
   const [viewerMode, setViewerMode] = useState<ResumeViewerMode>('normal');
-  const [shouldMountPdf, setShouldMountPdf] = useState(false);
+  const [shouldMountPdf, setShouldMountPdf] = useState(() => hasResumePrewarmStarted());
   const viewerContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -55,66 +58,53 @@ export default function ResumeSection() {
       return;
     }
 
+    let cancelled = false;
     let observer: IntersectionObserver | null = null;
+    let timerId: number | null = null;
+    let idleId: number | null = null;
+
     const activatePrewarmAndMount = () => {
+      if (cancelled) return;
       void preloadResumeViewer();
       setShouldMountPdf(true);
       observer?.disconnect();
-    };
-
-    const armObserver = () => {
-      if (observer) return;
-      observer = new IntersectionObserver(
-        ([entry]) => {
-          if (entry.isIntersecting) {
-            activatePrewarmAndMount();
-          }
-        },
-        { rootMargin: '1200px 0px', threshold: 0 },
-      );
-      observer.observe(target);
-    };
-
-    const onPrewarmEvent = () => activatePrewarmAndMount();
-    const onScrollStart = () => {
-      removeScrollListeners();
-      armObserver();
-    };
-    const onKeyScroll = (e: KeyboardEvent) => {
-      if (
-        e.key === 'ArrowDown' ||
-        e.key === 'PageDown' ||
-        e.key === 'End' ||
-        e.key === ' '
-      ) {
-        onScrollStart();
+      if (timerId !== null) window.clearTimeout(timerId);
+      if (idleId !== null && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId);
       }
     };
 
-    function removeScrollListeners() {
-      window.removeEventListener('scroll', onScrollStart);
-      window.removeEventListener('wheel', onScrollStart);
-      window.removeEventListener('touchmove', onScrollStart);
-      window.removeEventListener('sujal:nav-jump', onScrollStart);
-      window.removeEventListener('keydown', onKeyScroll);
-    }
+    observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          activatePrewarmAndMount();
+        }
+      },
+      { rootMargin: '1400px 0px', threshold: 0 },
+    );
+    observer.observe(target);
 
+    const onPrewarmEvent = () => activatePrewarmAndMount();
     window.addEventListener('sujal:resume-prewarm', onPrewarmEvent);
 
-    if (window.scrollY > 12) {
-      armObserver();
-    } else {
-      window.addEventListener('scroll', onScrollStart, { passive: true });
-      window.addEventListener('wheel', onScrollStart, { passive: true });
-      window.addEventListener('touchmove', onScrollStart, { passive: true });
-      window.addEventListener('sujal:nav-jump', onScrollStart);
-      window.addEventListener('keydown', onKeyScroll);
-    }
+    timerId = window.setTimeout(() => {
+      timerId = null;
+      if (cancelled) return;
+      if (typeof window.requestIdleCallback === 'function') {
+        idleId = window.requestIdleCallback(activatePrewarmAndMount, { timeout: 600 });
+      } else {
+        activatePrewarmAndMount();
+      }
+    }, 2500);
 
     return () => {
+      cancelled = true;
       window.removeEventListener('sujal:resume-prewarm', onPrewarmEvent);
-      removeScrollListeners();
       observer?.disconnect();
+      if (timerId !== null) window.clearTimeout(timerId);
+      if (idleId !== null && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId);
+      }
     };
   }, [shouldMountPdf]);
 
@@ -334,14 +324,24 @@ export default function ResumeSection() {
                 >
                 <div className={viewerMode === 'normal' ? 'block' : 'hidden'}>
                   {shouldMountPdf ? (
-                    <Suspense fallback={<ResumePaperSkeleton />}>
+                    <Suspense
+                      fallback={
+                        <div
+                          data-cursor-surface="light"
+                          className="w-full aspect-[1/1.414] rounded-xl bg-white shadow-[0_8px_30px_rgba(0,0,0,0.35)] border border-neutral-200/80"
+                        />
+                      }
+                    >
                       <PdfCanvasViewer
                         url={resumeData.pdfPath}
                         fileName={resumeData.pdfFileName}
                       />
                     </Suspense>
                   ) : (
-                    <ResumePaperSkeleton />
+                    <div
+                      data-cursor-surface="light"
+                      className="w-full aspect-[1/1.414] rounded-xl bg-white shadow-[0_8px_30px_rgba(0,0,0,0.35)] border border-neutral-200/80"
+                    />
                   )}
                 </div>
 

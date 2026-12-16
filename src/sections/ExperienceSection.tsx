@@ -278,7 +278,7 @@ export default function ExperienceSection() {
                       <div className="relative flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex items-baseline gap-2.5">
-                            <span className="text-[11px] font-mono tabular-nums tracking-[0.14em] text-white/40 flex-shrink-0">
+                            <span className="text-[11px] font-mono tabular-nums tracking-[0.14em] text-white/60 flex-shrink-0">
                               {item.index}
                             </span>
                             <h3 className="font-serif italic text-2xl md:text-[28px] text-white leading-tight heading-balance">

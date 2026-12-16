@@ -5,7 +5,6 @@ import { ExternalLink, FileDown, FileText } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { usePerformance } from '../context/PerformanceContext';
 import { getCachedResumePdfBytes, loadResumePdfBytes } from '../lib/resumePrewarm';
-import ResumePaperSkeleton from './ResumePaperSkeleton';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -249,9 +248,12 @@ export default function PdfCanvasViewer({ url, fileName }: PdfCanvasViewerProps)
   return (
     <div ref={containerRef} className="relative w-full flex flex-col items-center gap-4">
       {!hasPaintedFirstPage && (
-        <div className={pages.length > 0 ? 'absolute inset-x-0 top-0 z-10 pointer-events-none' : 'w-full'}>
-          <ResumePaperSkeleton />
-        </div>
+        <div
+          data-cursor-surface="light"
+          className={`${
+            pages.length > 0 ? 'absolute inset-x-0 top-0 z-10 pointer-events-none ' : ''
+          }w-full aspect-[1/1.414] rounded-xl bg-white shadow-[0_8px_30px_rgba(0,0,0,0.35)] border border-neutral-200/80`}
+        />
       )}
 
       {pages.map((page) => (

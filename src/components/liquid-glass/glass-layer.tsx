@@ -50,6 +50,7 @@ import {
   clamp,
   cohesionSoftness,
   getGlassEngine,
+  hasGlassEngine,
   lerp,
   mixRgb,
   rgbCss,
@@ -559,17 +560,40 @@ export function GlassLayer({
     if (disabled || nearViewport) return
     const host = canvasRef.current?.parentElement
     if (!host) return
+    let cancelled = false
+    let rafId: number | null = null
+    let timerId: number | null = null
+
+    const activate = () => {
+      if (cancelled) return
+      if (hasGlassEngine()) {
+        setNearViewport(true)
+        return
+      }
+      rafId = window.requestAnimationFrame(() => {
+        if (cancelled) return
+        timerId = window.setTimeout(() => {
+          if (!cancelled) setNearViewport(true)
+        }, 0)
+      })
+    }
+
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
-          setNearViewport(true)
           io.disconnect()
+          activate()
         }
       },
       { rootMargin: '250px 0px', threshold: 0 },
     )
     io.observe(host)
-    return () => io.disconnect()
+    return () => {
+      cancelled = true
+      io.disconnect()
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
+      if (timerId !== null) window.clearTimeout(timerId)
+    }
   }, [disabled, nearViewport])
 
   useEffect(() => {

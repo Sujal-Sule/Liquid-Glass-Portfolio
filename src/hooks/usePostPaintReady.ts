@@ -36,7 +36,7 @@ export function usePostPaintReady(delayMs = 0): boolean {
     window.addEventListener('scroll', finishNow, { passive: true, once: true });
     window.addEventListener('sujal:nav-jump', finishNow, { once: true });
 
-    const effectiveDelay = 1950 + Math.min(delayMs * 2, 900);
+    const effectiveDelay = 2800 + Math.min(delayMs, 400);
 
     rafId = window.requestAnimationFrame(() => {
       timerId = window.setTimeout(() => {

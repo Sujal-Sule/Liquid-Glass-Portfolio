@@ -61,7 +61,7 @@ export default function EditorialHeading({
               self.masks.forEach((mask) => {
                 mask.classList.add('editorial-line-mask');
               });
-              gsap.set(el, { autoAlpha: 1 });
+              gsap.set(el, { autoAlpha: 1, opacity: 1 });
 
               return gsap.from(self.lines, {
                 yPercent: 112,
@@ -114,7 +114,7 @@ export default function EditorialHeading({
     <Component
       ref={headingRef}
       className={className}
-      style={trigger === 'scroll' ? { visibility: 'hidden' } : undefined}
+      style={trigger === 'scroll' ? { opacity: 0 } : undefined}
     >
       {children}
     </Component>

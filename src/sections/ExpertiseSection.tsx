@@ -334,7 +334,6 @@ export default function ExpertiseSection() {
               </span>
               <h2
                 ref={headingRef}
-                style={{ visibility: 'hidden' }}
                 className="font-heading italic text-white text-4xl sm:text-6xl md:text-7xl lg:text-[6.5rem] font-display-section"
               >
                 Development <br />&amp; Engineering

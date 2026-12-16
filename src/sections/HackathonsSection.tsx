@@ -387,7 +387,7 @@ export default function HackathonsSection() {
                     <span className="text-xs font-mono tabular-nums text-white/50">
                       {item.year}
                     </span>
-                    <span className="text-[10px] font-mono tabular-nums tracking-[0.18em] text-white/25">
+                    <span className="text-[10px] font-mono tabular-nums tracking-[0.18em] text-white/60">
                       {item.index}
                     </span>
                   </div>
@@ -404,7 +404,7 @@ export default function HackathonsSection() {
                         </span>
                       )}
                     </div>
-                    <p className="mt-1.5 text-xs font-body text-white/45">
+                    <p className="mt-1.5 text-xs font-body text-white/60">
                       {item.organizer}
                     </p>
                   </div>

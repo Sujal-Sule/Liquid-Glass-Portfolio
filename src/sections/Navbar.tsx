@@ -131,9 +131,8 @@ export default function Navbar() {
     if (target === 'hackathons' || target === 'contact' || target === 'archives') {
       forceMountSection(target);
     } else if (target === 'resume') {
-      void preloadResumeViewer().then(() => {
-        window.dispatchEvent(new CustomEvent('sujal:resume-prewarm'));
-      });
+      void preloadResumeViewer();
+      window.dispatchEvent(new CustomEvent('sujal:resume-prewarm'));
     }
   }, []);
 

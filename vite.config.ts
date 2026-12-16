@@ -20,12 +20,7 @@ export default defineConfig(({ mode }) => {
       modulePreload: {
         resolveDependencies(_filename, deps) {
           return deps.filter(
-            (dep) =>
-              !dep.includes('vendor-gsap') &&
-              !dep.includes('vendor-motion') &&
-              !dep.includes('vendor-uisdk') &&
-              !dep.includes('vendor-lenis') &&
-              !dep.includes('vendor-three'),
+            (dep) => !dep.includes('vendor-gsap') && !dep.includes('vendor-three'),
           );
         },
       },

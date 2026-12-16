@@ -2884,8 +2884,21 @@ function createEngine(): GlassEngine | null {
         }
       }
     }
-    for (const item of plainDue) {
+    const frameStart = performance.now()
+    let drawnPlain = 0
+    for (let i = 0; i < plainDue.length; i++) {
+      const item = plainDue[i]
+      if (drawnPlain >= 2 && item.refresh && performance.now() - frameStart > 14) {
+        for (let j = i; j < plainDue.length; j++) {
+          const rest = plainDue[j]
+          rest.v.dirty = true
+          if (rest.repaint) rest.v.repaint = true
+        }
+        running = true
+        break
+      }
       draw(item.v, item.refresh, item.repaint, item.m)
+      drawnPlain++
     }
     if (melting && (due.length || regroup)) {
       const lensOf = new Map<GlassView, GlassLens | null>()
@@ -3287,6 +3300,10 @@ export function setGlassPerformanceTier(tier: 'high' | 'medium' | 'low'): void {
   if (glassPerfTier === tier) return
   glassPerfTier = tier
   activeInvalidateAll?.()
+}
+
+export function hasGlassEngine(): boolean {
+  return engine !== undefined
 }
 
 export function getGlassEngine(): GlassEngine | null {

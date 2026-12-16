@@ -5,6 +5,10 @@ let cachedPdfBytes: Uint8Array | null = null;
 let pdfFetchPromise: Promise<Uint8Array | null> | null = null;
 let componentPromise: Promise<typeof import('../components/PdfCanvasViewer')> | null = null;
 
+export function hasResumePrewarmStarted(): boolean {
+  return prewarmPromise !== null;
+}
+
 export function getCachedResumePdfBytes(): Uint8Array | null {
   return cachedPdfBytes ? cachedPdfBytes.slice() : null;
 }
