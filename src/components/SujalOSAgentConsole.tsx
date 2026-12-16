@@ -38,6 +38,31 @@ const QUICK_PROMPTS_JD = [
   'Full-Stack AI Intern (React, Python, WebSockets, cloud deploy)',
 ];
 
+function buildCleanHistoryPayload(turns: ConsoleTurn[]): AgentHistoryTurn[] {
+  const alternating: AgentHistoryTurn[] = [];
+  for (const turn of turns) {
+    const cleanText = turn.text.trim();
+    if (!cleanText) continue;
+    const prev = alternating[alternating.length - 1];
+    if (prev && prev.role === turn.role) {
+      alternating[alternating.length - 1] = { role: turn.role, text: cleanText };
+    } else {
+      alternating.push({ role: turn.role, text: cleanText });
+    }
+  }
+  while (alternating.length > 0 && alternating[0].role !== 'user') {
+    alternating.shift();
+  }
+  while (alternating.length > 0 && alternating[alternating.length - 1].role === 'user') {
+    alternating.pop();
+  }
+  const sliced = alternating.slice(-6);
+  while (sliced.length > 0 && sliced[0].role !== 'user') {
+    sliced.shift();
+  }
+  return sliced;
+}
+
 export default function SujalOSAgentConsole() {
   const [mode, setMode] = useState<'default' | 'jd_match'>('default');
   const [turns, setTurns] = useState<ConsoleTurn[]>([]);
@@ -122,6 +147,70 @@ export default function SujalOSAgentConsole() {
     executeAgentActions([action], buildActionHandlers());
   };
 
+  const handleSuggestionClick = (rawSuggestion: string) => {
+    const clean = rawSuggestion.trim();
+    if (!clean || loading) return;
+
+    const normalized = clean.toLowerCase();
+    if (normalized.includes('copy email')) {
+      playGlassClick();
+      setError('');
+      const onCopied = () => {
+        window.dispatchEvent(new CustomEvent('sujal:email-copied'));
+        playSuccessChime();
+        window.dispatchEvent(
+          new CustomEvent('sujal:agent-toast', {
+            detail: { message: 'Copied sujalsule31@gmail.com to clipboard ✓' },
+          }),
+        );
+      };
+      if (navigator.clipboard?.writeText) {
+        void navigator.clipboard.writeText(EMAIL).then(onCopied).catch(onCopied);
+      } else {
+        onCopied();
+      }
+      const now = Date.now();
+      setTurns((prev) => [
+        ...prev,
+        { id: `user-${now}`, role: 'user', text: clean },
+        {
+          id: `assistant-${now + 1}`,
+          role: 'assistant',
+          text: 'Copied **sujalsule31@gmail.com** to clipboard ✓',
+          actions: [{ type: 'copy_email' }],
+          suggestions: ['Open EchoBook Case Study', 'Download Résumé'],
+        },
+      ]);
+      return;
+    }
+
+    if (normalized.includes('download resum') || normalized.includes('download résum')) {
+      playGlassClick();
+      setError('');
+      executeAgentActions([{ type: 'download_resume' }], buildActionHandlers());
+      window.dispatchEvent(
+        new CustomEvent('sujal:agent-toast', {
+          detail: { message: 'Downloading Sujal_Sule_Resume.pdf ✓' },
+        }),
+      );
+      const now = Date.now();
+      setTurns((prev) => [
+        ...prev,
+        { id: `user-${now}`, role: 'user', text: clean },
+        {
+          id: `assistant-${now + 1}`,
+          role: 'assistant',
+          text: 'Downloading **Sujal_Sule_Resume.pdf** ✓',
+          actions: [{ type: 'download_resume' }],
+          suggestions: ['Copy email to connect', 'Open EchoBook Case Study'],
+        },
+      ]);
+      return;
+    }
+
+    void submitPrompt(clean);
+  };
+
   const submitPrompt = async (rawPrompt: string) => {
     const clean = rawPrompt.trim();
     if (!clean || loading) return;
@@ -130,20 +219,16 @@ export default function SujalOSAgentConsole() {
     setError('');
     setInput('');
 
+    const historyPayload = buildCleanHistoryPayload(turns);
+
     const userTurn: ConsoleTurn = {
       id: `user-${Date.now()}`,
       role: 'user',
       text: clean,
     };
 
-    const nextTurns = [...turns, userTurn];
-    setTurns(nextTurns);
+    setTurns((prev) => [...prev, userTurn]);
     setLoading(true);
-
-    const historyPayload: AgentHistoryTurn[] = turns.slice(-6).map((t) => ({
-      role: t.role,
-      text: t.text,
-    }));
 
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -172,7 +257,7 @@ export default function SujalOSAgentConsole() {
       const assistantTurn: ConsoleTurn = {
         id: `assistant-${Date.now()}`,
         role: 'assistant',
-        text: data.reply,
+        text: data.reply || 'Done.',
         usedLiveGitHub: Boolean(data.usedLiveGitHub),
         actions,
         suggestions: Array.isArray(data.suggestions) ? data.suggestions : [],
@@ -194,6 +279,7 @@ export default function SujalOSAgentConsole() {
       }
     } catch (err: unknown) {
       if ((err as { name?: string }).name === 'AbortError') return;
+      setTurns((prev) => prev.filter((t) => t.id !== userTurn.id));
       setError((err as Error).message || 'AI console encountered an error.');
     } finally {
       setLoading(false);
@@ -241,6 +327,7 @@ export default function SujalOSAgentConsole() {
             value={mode}
             onValueChange={(nextMode) => {
               playGlassClick();
+              setError('');
               setMode(nextMode);
             }}
             highlightClassName="bg-[#181B23] ring-1 ring-inset ring-white/[0.16]"
@@ -354,7 +441,7 @@ export default function SujalOSAgentConsole() {
                     <button
                       key={sug}
                       type="button"
-                      onClick={() => void submitPrompt(sug)}
+                      onClick={() => handleSuggestionClick(sug)}
                       className="rounded-full border border-white/[0.08] bg-white/[0.025] hover:bg-white/[0.07] px-2.5 py-0.5 text-[10.5px] font-body text-white/70 hover:text-white transition-colors cursor-pointer"
                     >
                       {sug}

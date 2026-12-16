@@ -4,6 +4,7 @@ import { createServer as createViteServer } from 'vite';
 import dotenv from 'dotenv';
 import { handleContactSubmission, warmupContactMailer } from './api/_lib/contactMailer';
 import { handlePortfolioAgentRequest } from './api/_lib/portfolioAgent';
+import { flushLangfuse } from './api/_lib/langfuse';
 
 dotenv.config();
 
@@ -27,9 +28,11 @@ async function startServer() {
           ? forwarded.split(',')[0].trim()
           : req.ip || 'unknown';
       const result = await handlePortfolioAgentRequest(req.body, clientIp);
+      await flushLangfuse();
       return res.status(result.status).json(result.body);
     } catch (err) {
       console.error('[api/agent] error:', err);
+      await flushLangfuse();
       return res.status(500).json({
         error:
           'Unable to reach Sujal AI right now. Try quick commands below or email sujalsule31@gmail.com.',
