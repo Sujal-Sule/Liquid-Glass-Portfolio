@@ -1222,6 +1222,21 @@ body::-webkit-scrollbar-button {
   to { transform: rotate(360deg); }
 }
 
+@keyframes sujal-scroll-line {
+  0%, 100% {
+    transform: scaleY(0.45);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 0.95;
+  }
+}
+
+.sujal-scroll-line {
+  animation: sujal-scroll-line 2.2s ease-in-out infinite;
+}
+
 /* Utility: hide scrollbar for horizontal carousels */
 .scrollbar-hide {
   -ms-overflow-style: none;

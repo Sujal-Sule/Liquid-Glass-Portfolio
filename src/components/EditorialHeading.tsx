@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ElementType, type ReactNode } from 'react';
-import { gsap, SplitText, scheduleChunkedWork, scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
+import { loadGsapSetup } from '../hooks/useDeferredGsap';
 import { usePostPaintReady } from '../hooks/usePostPaintReady';
 
 interface EditorialHeadingProps {
@@ -11,7 +11,7 @@ interface EditorialHeadingProps {
   delay?: number;
   start?: string;
   once?: boolean;
-  containerAnimation?: gsap.core.Animation;
+  containerAnimation?: unknown;
 }
 
 export default function EditorialHeading({
@@ -34,62 +34,73 @@ export default function EditorialHeading({
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion || trigger === 'manual' || trigger === 'mount') {
-      gsap.set(el, { autoAlpha: 1, clearProps: 'visibility,opacity' });
+      el.style.opacity = '1';
+      el.style.visibility = 'visible';
       return;
     }
 
     let cancelled = false;
-    let ctx: gsap.Context | null = null;
+    let ctx: { revert: () => void } | null = null;
 
-    const initSplit = () => {
+    const runSplit = async () => {
+      const { gsap, SplitText, scheduleChunkedWork, scheduleScrollTriggerRefresh } =
+        await loadGsapSetup();
       if (cancelled || !headingRef.current) return;
 
-      ctx = gsap.context(() => {
-        SplitText.create(el, {
-          type: 'lines',
-          mask: 'lines',
-          autoSplit: true,
-          aria: 'auto',
-          onSplit: (self) => {
-            self.masks.forEach((mask) => {
-              mask.classList.add('editorial-line-mask');
-            });
-            gsap.set(el, { autoAlpha: 1 });
+      const initSplit = () => {
+        if (cancelled || !headingRef.current) return;
 
-            return gsap.from(self.lines, {
-              yPercent: 112,
-              rotateZ: 0.8,
-              duration: 0.95,
-              delay,
-              stagger: 0.085,
-              ease: 'power4.out',
-              force3D: true,
-              clearProps: 'transform',
-              scrollTrigger:
-                trigger === 'scroll'
-                  ? {
-                      trigger: el,
-                      start,
-                      once,
-                      ...(containerAnimation ? { containerAnimation } : {}),
-                    }
-                  : undefined,
-            });
-          },
-        });
-      }, el);
+        ctx = gsap.context(() => {
+          SplitText.create(el, {
+            type: 'lines',
+            mask: 'lines',
+            autoSplit: true,
+            aria: 'auto',
+            onSplit: (self) => {
+              self.masks.forEach((mask) => {
+                mask.classList.add('editorial-line-mask');
+              });
+              gsap.set(el, { autoAlpha: 1 });
 
-      if (!cancelled) scheduleScrollTriggerRefresh();
-    };
+              return gsap.from(self.lines, {
+                yPercent: 112,
+                rotateZ: 0.8,
+                duration: 0.95,
+                delay,
+                stagger: 0.085,
+                ease: 'power4.out',
+                force3D: true,
+                clearProps: 'transform',
+                scrollTrigger:
+                  trigger === 'scroll'
+                    ? {
+                        trigger: el,
+                        start,
+                        once,
+                        ...(containerAnimation
+                          ? { containerAnimation: containerAnimation as gsap.core.Animation }
+                          : {}),
+                      }
+                    : undefined,
+              });
+            },
+          });
+        }, el);
 
-    const queueInitSplit = () => {
+        if (!cancelled) scheduleScrollTriggerRefresh();
+      };
+
       scheduleChunkedWork(initSplit, () => cancelled || !headingRef.current);
     };
 
+    const queueRunSplit = () => {
+      if (!cancelled) void runSplit();
+    };
+
     if (document.fonts?.ready) {
-      document.fonts.ready.then(queueInitSplit);
+      document.fonts.ready.then(queueRunSplit);
     } else {
-      queueInitSplit();
+      queueRunSplit();
     }
 
     return () => {

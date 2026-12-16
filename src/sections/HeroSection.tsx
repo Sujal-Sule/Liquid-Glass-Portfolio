@@ -1,5 +1,4 @@
 import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
-import { motion } from 'motion/react';
 import { ArrowUpRight, Download } from 'lucide-react';
 import { GlassActionButton } from '@/components/liquid-glass/glass-action-button';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
@@ -16,16 +15,9 @@ import {
   useResumeDownloadSweep,
   type PreparedResumeDownload,
 } from '../hooks/useResumeDownloadSweep';
-import { gsap } from '../lib/gsapSetup';
-import { forceMountSection, scheduleIdle3DPreload } from '../lib/sectionPrewarm';
+import { forceMountSection } from '../lib/sectionPrewarm';
 
 const HeroObsidianCanvas = lazy(() => import('../components/HeroObsidianCanvas'));
-
-const fadeInUp = {
-  initial: { opacity: 0, y: 20 },
-  animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.8, ease: 'easeOut' as const },
-};
 
 interface CanvasErrorBoundaryProps {
   children: ReactNode;
@@ -62,7 +54,6 @@ function detectWebGLSupport(): boolean {
 
 export default function HeroSection() {
   const heroRef = useRef<HTMLElement>(null);
-  const backdropRef = useRef<HTMLDivElement>(null);
   const { scrollToSection } = useSmoothScroll();
   const { isPreloaderDone, markHeroReady } = usePreloader();
   const { tier, isEvaluated } = usePerformance();
@@ -73,7 +64,6 @@ export default function HeroSection() {
   const [canUseCanvas, setCanUseCanvas] = useState(true);
   const [canMountCanvas, setCanMountCanvas] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-  const hasSettledBackdropRef = useRef(false);
 
   const shouldRenderHeroCanvas =
     canMountCanvas && isEvaluated && tier !== 'low' && canUseCanvas && !webglFailed;
@@ -119,47 +109,6 @@ export default function HeroSection() {
   }, [webglFailed, isEvaluated, tier, markHeroReady]);
 
   useEffect(() => {
-    if (isPreloaderDone && isEvaluated && tier !== 'low') {
-      scheduleIdle3DPreload();
-    }
-  }, [isPreloaderDone, isEvaluated, tier]);
-
-  useEffect(() => {
-    const backdrop = backdropRef.current;
-    if (!backdrop) return;
-
-    if (prefersReducedMotion) {
-      gsap.set(backdrop, { scale: 1, clearProps: 'transform' });
-      return;
-    }
-
-    if (!isPreloaderDone) {
-      gsap.set(backdrop, { scale: 1.05 });
-      return;
-    }
-
-    if (hasSettledBackdropRef.current) return;
-
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        backdrop,
-        { scale: 1.05 },
-        {
-          scale: 1,
-          duration: 1.0,
-          ease: 'power3.out',
-          clearProps: 'transform',
-          onComplete: () => {
-            hasSettledBackdropRef.current = true;
-          },
-        },
-      );
-    }, backdrop);
-
-    return () => ctx.revert();
-  }, [isPreloaderDone, prefersReducedMotion]);
-
-  useEffect(() => {
     const el = heroRef.current;
     if (!el || !canUseCanvas || webglFailed) return;
 
@@ -181,7 +130,11 @@ export default function HeroSection() {
       aria-label="Hero — Sujal Sule Full-Stack AI & Product Engineer"
       className="relative lg:sticky lg:top-0 lg:z-[1] min-h-screen w-full overflow-hidden flex flex-col justify-between px-6 md:px-10 pt-28 pb-8 bg-transparent"
     >
-      <div ref={backdropRef} className="absolute inset-0 will-change-transform">
+      <div
+        className={`pointer-events-none absolute inset-0 transition-transform duration-1000 ease-out ${
+          prefersReducedMotion || isPreloaderDone ? 'scale-100' : 'scale-[1.05]'
+        }`}
+      >
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-0"
@@ -214,11 +167,10 @@ export default function HeroSection() {
         <div aria-hidden="true" className="hidden md:block h-2" />
 
         <div className="flex flex-col items-center justify-center my-auto py-4 text-center">
-          <motion.div
-            initial={false}
-            animate={isPreloaderDone ? fadeInUp.animate : fadeInUp.initial}
-            transition={{ ...fadeInUp.transition, delay: 0 }}
-            className="mb-7 md:mb-8"
+          <div
+            className={`mb-7 md:mb-8 transition-[opacity,transform] duration-700 ease-out ${
+              isPreloaderDone ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-5'
+            }`}
           >
             <div
               data-glass-host=""
@@ -233,7 +185,7 @@ export default function HeroSection() {
                 Full-Stack AI &amp; Product Engineer
               </span>
             </div>
-          </motion.div>
+          </div>
 
           <EditorialHeading
             as="h1"
@@ -245,20 +197,18 @@ export default function HeroSection() {
             Crafting Scalable AI Systems &amp; Modern Web Experiences
           </EditorialHeading>
 
-          <motion.p
-            initial={false}
-            animate={isPreloaderDone ? fadeInUp.animate : fadeInUp.initial}
-            transition={{ ...fadeInUp.transition, delay: 0 }}
-            className="text-[15px] md:text-[17px] leading-relaxed text-white/78 max-w-[640px] mx-auto mt-6 font-body font-light text-center prose-pretty [text-shadow:0_2px_20px_rgba(5,5,7,0.75)]"
+          <p
+            className={`text-[15px] md:text-[17px] leading-relaxed text-white/78 max-w-[640px] mx-auto mt-6 font-body font-light text-center prose-pretty [text-shadow:0_2px_20px_rgba(5,5,7,0.75)] transition-[opacity,transform] duration-700 ease-out ${
+              isPreloaderDone ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-5'
+            }`}
           >
             Building real-time full-stack platforms, multimodal AI products, and tactile web interfaces — from architecture to production.
-          </motion.p>
+          </p>
 
-          <motion.div
-            initial={false}
-            animate={isPreloaderDone ? fadeInUp.animate : fadeInUp.initial}
-            transition={{ ...fadeInUp.transition, delay: 0 }}
-            className="mt-9 flex flex-wrap items-center justify-center gap-3"
+          <div
+            className={`mt-9 flex flex-wrap items-center justify-center gap-3 transition-[opacity,transform] duration-700 ease-out ${
+              isPreloaderDone ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-5'
+            }`}
           >
             <GlassButton
               size="lg"
@@ -326,14 +276,13 @@ export default function HeroSection() {
             >
               Let&apos;s Connect
             </GlassButton>
-          </motion.div>
+          </div>
         </div>
 
-        <motion.div
-          initial={false}
-          animate={isPreloaderDone ? fadeInUp.animate : fadeInUp.initial}
-          transition={{ ...fadeInUp.transition, delay: 0 }}
-          className="w-full max-w-[1440px] mx-auto pt-4 grid grid-cols-1 md:grid-cols-3 items-end gap-4 text-[11px] font-mono tracking-[0.16em] uppercase text-white/45 tabular-nums"
+        <div
+          className={`w-full max-w-[1440px] mx-auto pt-4 grid grid-cols-1 md:grid-cols-3 items-end gap-4 text-[11px] font-mono tracking-[0.16em] uppercase text-white/45 tabular-nums transition-[opacity,transform] duration-700 ease-out ${
+            isPreloaderDone ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-5'
+          }`}
         >
           <div className="hidden md:flex items-center gap-2.5">
             <span className="relative flex w-1.5 h-1.5" aria-hidden="true">
@@ -348,19 +297,11 @@ export default function HeroSection() {
             onClick={() => scrollToSection('expertise')}
             className="flex flex-col items-center gap-2.5 mx-auto text-white/55 hover:text-white transition-colors cursor-pointer"
           >
-            <motion.span
+            <span
               aria-hidden="true"
-              animate={
-                prefersReducedMotion || !isPreloaderDone
-                  ? undefined
-                  : { scaleY: [0.45, 1, 0.45], opacity: [0.45, 0.95, 0.45] }
-              }
-              transition={
-                prefersReducedMotion
-                  ? undefined
-                  : { duration: 2.2, repeat: Infinity, ease: 'easeInOut' }
-              }
-              className="block w-px h-[22px] origin-top bg-gradient-to-b from-white/15 via-white/80 to-white/15 will-change-transform"
+              className={`block w-px h-[22px] origin-top bg-gradient-to-b from-white/15 via-white/80 to-white/15 will-change-transform ${
+                prefersReducedMotion || !isPreloaderDone ? '' : 'sujal-scroll-line'
+              }`}
             />
             <TelemetryScramble
               text="SCROLL TO EXPLORE"
@@ -375,7 +316,7 @@ export default function HeroSection() {
           <div className="hidden md:block md:text-right">
             <span>6+ SHIPPED PRODUCTS · ODOO NATIONAL FINALIST</span>
           </div>
-        </motion.div>
+        </div>
       </div>
     </section>
   );

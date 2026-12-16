@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
+import { requestScrollTriggerRefresh } from '../lib/gsapRuntime';
 import { useSmoothScroll } from './SmoothScrollContext';
 import { useCommandPalette } from './CommandPaletteContext';
 import { useCaseStudy } from './CaseStudyContext';
@@ -91,7 +91,7 @@ export function RouteTransitionProvider({ children }: { children: ReactNode }) {
       requestAnimationFrame(() => {
         lenis?.start();
         if (targetHref === '/') {
-          scheduleScrollTriggerRefresh();
+          requestScrollTriggerRefresh();
         }
       });
     },
@@ -127,7 +127,7 @@ export function RouteTransitionProvider({ children }: { children: ReactNode }) {
         }
 
         if (href === '/') {
-          requestAnimationFrame(() => scheduleScrollTriggerRefresh());
+          requestAnimationFrame(() => requestScrollTriggerRefresh());
         }
         return;
       }

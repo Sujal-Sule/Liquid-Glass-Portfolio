@@ -1,5 +1,5 @@
 import { useEffect, useRef, type CSSProperties, type ElementType } from 'react';
-import { gsap } from '../lib/gsapSetup';
+import { loadGsapSetup } from '../hooks/useDeferredGsap';
 import { usePostPaintReady } from '../hooks/usePostPaintReady';
 
 interface TelemetryScrambleProps {
@@ -39,7 +39,9 @@ export default function TelemetryScramble({
 
   useEffect(() => {
     const el = elRef.current;
-    if (!el || !startWhen || (trigger === 'scroll' && !postPaintReady)) return;
+    if (!el || !startWhen || trigger === 'mount' || (trigger === 'scroll' && !postPaintReady)) {
+      return;
+    }
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) {
@@ -47,38 +49,50 @@ export default function TelemetryScramble({
       return;
     }
 
-    if (!minWidthLockedRef.current) {
-      const measured = el.getBoundingClientRect().width;
-      if (measured > 0) {
-        el.style.minWidth = `${Math.ceil(measured)}px`;
-        minWidthLockedRef.current = true;
-      }
-    }
+    let cancelled = false;
+    let ctx: { revert: () => void } | null = null;
 
-    const ctx = gsap.context(() => {
-      gsap.to(el, {
-        duration,
-        delay,
-        ease: 'none',
-        scrambleText: {
-          text,
-          chars: SCRAMBLE_CHARS,
-          revealDelay,
-          speed,
-        },
-        scrollTrigger:
-          trigger === 'scroll'
-            ? {
-                trigger: el,
-                start,
-                once: true,
-              }
-            : undefined,
-      });
-    }, el);
+    void loadGsapSetup().then(({ gsap, scheduleChunkedWork }) => {
+      if (cancelled || !elRef.current) return;
+      scheduleChunkedWork(() => {
+        const node = elRef.current;
+        if (cancelled || !node) return;
+
+        if (!minWidthLockedRef.current) {
+          const measured = node.getBoundingClientRect().width;
+          if (measured > 0) {
+            node.style.minWidth = `${Math.ceil(measured)}px`;
+            minWidthLockedRef.current = true;
+          }
+        }
+
+        ctx = gsap.context(() => {
+          gsap.to(node, {
+            duration,
+            delay,
+            ease: 'none',
+            scrambleText: {
+              text,
+              chars: SCRAMBLE_CHARS,
+              revealDelay,
+              speed,
+            },
+            scrollTrigger:
+              trigger === 'scroll'
+                ? {
+                    trigger: node,
+                    start,
+                    once: true,
+                  }
+                : undefined,
+          });
+        }, node);
+      }, () => cancelled);
+    });
 
     return () => {
-      ctx.revert();
+      cancelled = true;
+      ctx?.revert();
     };
   }, [text, trigger, startWhen, postPaintReady, delay, duration, revealDelay, speed, start, replayKey]);
 

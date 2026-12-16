@@ -1,8 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { useCommandPalette } from '../context/CommandPaletteContext';
 import { usePreloader } from '../context/PreloaderContext';
-import { gsap } from '../lib/gsapSetup';
 import SujalAIGlyph from './SujalAIGlyph';
 
 export default function CommandTrigger() {
@@ -10,73 +9,18 @@ export default function CommandTrigger() {
   const { isPreloaderDone } = usePreloader();
   const [shortcutLabel, setShortcutLabel] = useState<'⌘K' | 'CTRL K'>('⌘K');
 
-  const wrapperRef = useRef<HTMLDivElement>(null);
-  const glyphWrapRef = useRef<HTMLSpanElement>(null);
-  const hasEnteredRef = useRef(false);
-
   useEffect(() => {
     const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
     setShortcutLabel(isMac ? '⌘K' : 'CTRL K');
   }, []);
 
-  useLayoutEffect(() => {
-    const wrapper = wrapperRef.current;
-    const glyphWrap = glyphWrapRef.current;
-    if (!wrapper) return;
-
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion) {
-      gsap.set(wrapper, { y: 0, autoAlpha: 1, clearProps: 'transform,opacity,visibility' });
-      return;
-    }
-
-    if (!isPreloaderDone) {
-      gsap.set(wrapper, { y: -18, autoAlpha: 0 });
-      return;
-    }
-
-    if (hasEnteredRef.current) return;
-
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        wrapper,
-        { y: -18, autoAlpha: 0 },
-        {
-          y: 0,
-          autoAlpha: 1,
-          duration: 0.75,
-          delay: 0.12,
-          ease: 'power3.out',
-          clearProps: 'transform',
-          onComplete: () => {
-            hasEnteredRef.current = true;
-            if (glyphWrap) {
-              gsap.fromTo(
-                glyphWrap,
-                { scale: 1, opacity: 0.85 },
-                {
-                  scale: 1.2,
-                  opacity: 1,
-                  duration: 0.5,
-                  ease: 'sine.inOut',
-                  yoyo: true,
-                  repeat: 1,
-                  clearProps: 'transform,opacity',
-                },
-              );
-            }
-          },
-        },
-      );
-    }, wrapper);
-
-    return () => ctx.revert();
-  }, [isPreloaderDone]);
-
   return (
     <div
-      ref={wrapperRef}
-      className={!isPreloaderDone ? 'pointer-events-none opacity-0 invisible' : 'pointer-events-auto'}
+      className={`transition-[transform,opacity] duration-700 ease-out will-change-transform ${
+        isPreloaderDone
+          ? 'translate-y-0 opacity-100 pointer-events-auto'
+          : '-translate-y-[18px] opacity-0 pointer-events-none invisible'
+      }`}
     >
       <GlassButton
         size="md"
@@ -89,7 +33,6 @@ export default function CommandTrigger() {
         className="!px-3 sm:!px-3.5 text-white"
       >
         <span
-          ref={glyphWrapRef}
           className="inline-flex items-center justify-center will-change-transform drop-shadow-[0_0_8px_rgba(20,184,166,0.45)]"
         >
           <SujalAIGlyph size={15} className="text-[#99F6E4]" />

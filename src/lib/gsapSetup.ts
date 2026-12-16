@@ -4,6 +4,7 @@ import { SplitText } from 'gsap/SplitText';
 import { ScrambleTextPlugin } from 'gsap/ScrambleTextPlugin';
 import { Flip } from 'gsap/Flip';
 import { useGSAP } from '@gsap/react';
+import { registerGsapRuntime } from './gsapRuntime';
 
 gsap.registerPlugin(ScrollTrigger, SplitText, ScrambleTextPlugin, Flip, useGSAP);
 
@@ -93,5 +94,12 @@ export function scheduleScrollTriggerRefresh(): void {
     });
   }, 90);
 }
+
+registerGsapRuntime({
+  refresh: scheduleScrollTriggerRefresh,
+  update: () => ScrollTrigger.update(),
+  getById: (id) => ScrollTrigger.getById(id),
+  forceRefreshAll: () => ScrollTrigger.refresh(),
+});
 
 export { gsap, ScrollTrigger, SplitText, ScrambleTextPlugin, Flip, useGSAP };

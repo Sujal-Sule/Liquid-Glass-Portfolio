@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { scheduleChunkedWork } from '../lib/gsapSetup';
 
 export function usePostPaintReady(delayMs = 0): boolean {
   const [ready, setReady] = useState(
@@ -11,13 +10,15 @@ export function usePostPaintReady(delayMs = 0): boolean {
 
     let cancelled = false;
     let rafId: number | null = null;
-    let rafId2: number | null = null;
     let timerId: number | null = null;
+    let idleId: number | null = null;
 
     const cleanup = () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
-      if (rafId2 !== null) window.cancelAnimationFrame(rafId2);
       if (timerId !== null) window.clearTimeout(timerId);
+      if (idleId !== null && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId);
+      }
       window.removeEventListener('wheel', finishNow);
       window.removeEventListener('touchstart', finishNow);
       window.removeEventListener('scroll', finishNow);
@@ -30,26 +31,22 @@ export function usePostPaintReady(delayMs = 0): boolean {
       setReady(true);
     }
 
-    function finishChunked() {
-      if (cancelled) return;
-      scheduleChunkedWork(() => {
-        if (cancelled) return;
-        cleanup();
-        setReady(true);
-      }, () => cancelled);
-    }
-
     window.addEventListener('wheel', finishNow, { passive: true, once: true });
     window.addEventListener('touchstart', finishNow, { passive: true, once: true });
     window.addEventListener('scroll', finishNow, { passive: true, once: true });
     window.addEventListener('sujal:nav-jump', finishNow, { once: true });
 
-    const effectiveDelay = Math.max(950, delayMs * 3);
+    const effectiveDelay = 1950 + Math.min(delayMs * 2, 900);
 
     rafId = window.requestAnimationFrame(() => {
-      rafId2 = window.requestAnimationFrame(() => {
-        timerId = window.setTimeout(finishChunked, effectiveDelay);
-      });
+      timerId = window.setTimeout(() => {
+        if (cancelled) return;
+        if (typeof window.requestIdleCallback === 'function') {
+          idleId = window.requestIdleCallback(finishNow, { timeout: 600 });
+        } else {
+          finishNow();
+        }
+      }, effectiveDelay);
     });
 
     return () => {

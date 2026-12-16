@@ -10,7 +10,12 @@ import {
 } from 'react';
 import { useLocation } from 'react-router-dom';
 import Lenis from 'lenis';
-import { gsap, ScrollTrigger, scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
+import {
+  getLoadedScrollTriggerById,
+  notifyScrollTriggerUpdate,
+  refreshAllLoadedScrollTriggers,
+  requestScrollTriggerRefresh,
+} from '../lib/gsapRuntime';
 
 interface ScrollToOptions {
   offset?: number;
@@ -83,9 +88,9 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
 
       if (el.id === 'archives' && isDesktop) {
         if (allowRefresh) {
-          ScrollTrigger.refresh();
+          refreshAllLoadedScrollTriggers();
         }
-        const horizontalTrigger = ScrollTrigger.getById('projects-horizontal');
+        const horizontalTrigger = getLoadedScrollTriggerById('projects-horizontal');
         if (horizontalTrigger) {
           return Math.max(0, horizontalTrigger.start);
         }
@@ -136,7 +141,7 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     let instance: Lenis | null = null;
-    let updateTicker: ((time: number) => void) | null = null;
+    let lenisRafId: number | null = null;
     let handleRefresh: (() => void) | null = null;
     let handleJumpDrift: (() => void) | null = null;
     let clearOnUserInput: (() => void) | null = null;
@@ -154,7 +159,7 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
       lenisRef.current = lenisInstance;
       setLenis(lenisInstance);
 
-      lenisInstance.on('scroll', ScrollTrigger.update);
+      lenisInstance.on('scroll', notifyScrollTriggerUpdate);
 
       clearOnUserInput = () => {
         activeJumpRef.current = null;
@@ -192,20 +197,20 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
       };
       lenisInstance.on('scroll', handleJumpDrift);
 
-      updateTicker = (time: number) => {
-        lenisInstance.raf(time * 1000);
+      const tickLenis = (now: number) => {
+        if (cancelled) return;
+        lenisInstance.raf(now);
+        lenisRafId = window.requestAnimationFrame(tickLenis);
       };
+      lenisRafId = window.requestAnimationFrame(tickLenis);
 
-      gsap.ticker.add(updateTicker);
-      gsap.ticker.lagSmoothing(0);
-
-      handleRefresh = () => scheduleScrollTriggerRefresh();
+      handleRefresh = () => requestScrollTriggerRefresh();
       window.addEventListener('load', handleRefresh);
 
       if (document.fonts?.ready) {
         document.fonts.ready.then(() => {
           if (!cancelled) {
-            scheduleScrollTriggerRefresh();
+            requestScrollTriggerRefresh();
           }
         });
       }
@@ -217,14 +222,14 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       activeJumpRef.current = null;
       window.cancelAnimationFrame(rafId);
+      if (lenisRafId !== null) window.cancelAnimationFrame(lenisRafId);
       if (clearOnUserInput) {
         window.removeEventListener('wheel', clearOnUserInput);
         window.removeEventListener('touchstart', clearOnUserInput);
       }
       if (handleRefresh) window.removeEventListener('load', handleRefresh);
-      if (updateTicker) gsap.ticker.remove(updateTicker);
       if (instance) {
-        instance.off('scroll', ScrollTrigger.update);
+        instance.off('scroll', notifyScrollTriggerUpdate);
         if (handleJumpDrift) instance.off('scroll', handleJumpDrift);
         instance.destroy();
       }
@@ -243,18 +248,18 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
       instance.stop();
     } else if (wasLocked) {
       instance.start();
-      scheduleScrollTriggerRefresh();
+      requestScrollTriggerRefresh();
     }
   }, [locked]);
 
   useEffect(() => {
     if (prevPathnameRef.current === pathname) return;
     prevPathnameRef.current = pathname;
-    scheduleScrollTriggerRefresh();
+    requestScrollTriggerRefresh();
   }, [pathname]);
 
   const refresh = useCallback(() => {
-    scheduleScrollTriggerRefresh();
+    requestScrollTriggerRefresh();
   }, []);
 
   const scrollToSection = useCallback(

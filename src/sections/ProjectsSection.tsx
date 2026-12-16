@@ -10,14 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  gsap,
-  ScrollTrigger,
-  SplitText,
-  useGSAP,
-  scheduleChunkedWork,
-  scheduleScrollTriggerRefresh,
-} from '../lib/gsapSetup';
+import { useDeferredGsap } from '../hooks/useDeferredGsap';
 import { usePostPaintReady } from '../hooks/usePostPaintReady';
 import { ArrowUpRight, Code2, Github, Globe } from 'lucide-react';
 import LiquidGlass, { LiquidTiltSurface } from '../components/LiquidGlass';
@@ -284,9 +277,9 @@ export default function ProjectsSection() {
     };
   }, [canUseWebGLOverlay]);
 
-  useGSAP(
-    () => {
-      if (!postPaintReady) return;
+  useDeferredGsap(
+    postPaintReady,
+    ({ gsap, SplitText, scheduleChunkedWork, scheduleScrollTriggerRefresh }) => {
       const section = sectionRef.current;
       if (!section) return;
 
@@ -544,7 +537,8 @@ export default function ProjectsSection() {
 
       return () => mm.revert();
     },
-    { scope: sectionRef, dependencies: [prefersReducedMotion, postPaintReady] },
+    sectionRef,
+    [prefersReducedMotion, postPaintReady],
   );
 
   const showHorizontalStage = !prefersReducedMotion;

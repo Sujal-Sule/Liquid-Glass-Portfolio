@@ -6,7 +6,7 @@ import TelemetryScramble from '../components/TelemetryScramble';
 import { useSmoothScroll } from '../context/SmoothScrollContext';
 import { useRouteTransition } from '../context/RouteTransitionContext';
 import { useSound } from '../context/SoundContext';
-import { gsap, useGSAP, scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
+import { useDeferredGsap } from '../hooks/useDeferredGsap';
 import { usePostPaintReady } from '../hooks/usePostPaintReady';
 
 const EMAIL = 'sujalsule31@gmail.com';
@@ -60,9 +60,9 @@ export default function FooterSection() {
 
   const postPaintReady = usePostPaintReady(400);
 
-  useGSAP(
-    () => {
-      if (!postPaintReady) return;
+  useDeferredGsap(
+    postPaintReady,
+    ({ gsap, scheduleScrollTriggerRefresh }) => {
       const footer = footerRef.current;
       const wordmarkEl = footer?.querySelector<HTMLElement>('[data-footer-wordmark]');
       if (!footer || !wordmarkEl) return;
@@ -94,7 +94,8 @@ export default function FooterSection() {
 
       return () => mm.revert();
     },
-    { scope: footerRef, dependencies: [postPaintReady] },
+    footerRef,
+    [postPaintReady],
   );
 
   const handleCopy = () => {

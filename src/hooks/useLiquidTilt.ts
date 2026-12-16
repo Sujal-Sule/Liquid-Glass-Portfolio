@@ -6,7 +6,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import gsap from 'gsap';
+import type gsap from 'gsap';
 import { usePerformance } from '../context/PerformanceContext';
 
 export interface UseLiquidTiltOptions {
@@ -76,33 +76,39 @@ export function useLiquidTilt<T extends HTMLElement = HTMLDivElement>(
     };
   }, []);
 
-  useEffect(() => {
+  const controlsPromiseRef = useRef<Promise<void> | null>(null);
+  const ensureTiltControls = useCallback(async () => {
     const el = ref.current;
-    if (!el || !enabled) {
-      controlsRef.current = null;
+    if (!el || !enabled || controlsRef.current) return;
+    if (controlsPromiseRef.current) {
+      await controlsPromiseRef.current;
       return;
     }
 
-    const proxy: LightProxy = { nx: 0, ny: 0, active: 0 };
+    const promise = (async () => {
+      const { default: gsapLib } = await import('gsap');
+      const nodeEl = ref.current;
+      if (!nodeEl || !enabled) return;
 
-    const syncOptics = () => {
-      const node = ref.current;
-      if (!node) return;
-      const angleDeg = Math.atan2(proxy.ny, proxy.nx) * (180 / Math.PI) + 135;
-      const glintX = 50 - proxy.nx * 42;
-      const glintY = 50 - proxy.ny * 42;
+      const proxy: LightProxy = { nx: 0, ny: 0, active: 0 };
 
-      node.style.setProperty('--rim-angle', `${angleDeg.toFixed(2)}deg`);
-      node.style.setProperty('--glint-x', `${glintX.toFixed(2)}%`);
-      node.style.setProperty('--glint-y', `${glintY.toFixed(2)}%`);
-      node.style.setProperty('--tilt-active', proxy.active.toFixed(3));
+      const syncOptics = () => {
+        const node = ref.current;
+        if (!node) return;
+        const angleDeg = Math.atan2(proxy.ny, proxy.nx) * (180 / Math.PI) + 135;
+        const glintX = 50 - proxy.nx * 42;
+        const glintY = 50 - proxy.ny * 42;
 
-      onTiltUpdateRef.current?.(proxy.nx, proxy.ny, proxy.active);
-    };
+        node.style.setProperty('--rim-angle', `${angleDeg.toFixed(2)}deg`);
+        node.style.setProperty('--glint-x', `${glintX.toFixed(2)}%`);
+        node.style.setProperty('--glint-y', `${glintY.toFixed(2)}%`);
+        node.style.setProperty('--tilt-active', proxy.active.toFixed(3));
 
-    const ctx = gsap.context(() => {
+        onTiltUpdateRef.current?.(proxy.nx, proxy.ny, proxy.active);
+      };
+
       if (!disableTransform) {
-        gsap.set(el, {
+        gsapLib.set(nodeEl, {
           transformPerspective: perspective,
           transformOrigin: 'center center',
           force3D: true,
@@ -111,22 +117,22 @@ export function useLiquidTilt<T extends HTMLElement = HTMLDivElement>(
 
       const rotateXTo = disableTransform
         ? undefined
-        : gsap.quickTo(el, 'rotateX', { duration: 0.45, ease: 'power3.out', force3D: true });
+        : gsapLib.quickTo(nodeEl, 'rotateX', { duration: 0.45, ease: 'power3.out', force3D: true });
       const rotateYTo = disableTransform
         ? undefined
-        : gsap.quickTo(el, 'rotateY', { duration: 0.45, ease: 'power3.out', force3D: true });
+        : gsapLib.quickTo(nodeEl, 'rotateY', { duration: 0.45, ease: 'power3.out', force3D: true });
 
-      const nxTo = gsap.quickTo(proxy, 'nx', {
+      const nxTo = gsapLib.quickTo(proxy, 'nx', {
         duration: 0.45,
         ease: 'power3.out',
         onUpdate: syncOptics,
       });
-      const nyTo = gsap.quickTo(proxy, 'ny', {
+      const nyTo = gsapLib.quickTo(proxy, 'ny', {
         duration: 0.45,
         ease: 'power3.out',
         onUpdate: syncOptics,
       });
-      const activeTo = gsap.quickTo(proxy, 'active', {
+      const activeTo = gsapLib.quickTo(proxy, 'active', {
         duration: 0.45,
         ease: 'power3.out',
         onUpdate: syncOptics,
@@ -134,11 +140,11 @@ export function useLiquidTilt<T extends HTMLElement = HTMLDivElement>(
 
       const microSetters: Array<{ xTo: gsap.QuickToFunc; yTo: gsap.QuickToFunc }> = [];
       if (microParallaxSelector && !disableTransform) {
-        const targets = el.querySelectorAll<HTMLElement>(microParallaxSelector);
+        const targets = nodeEl.querySelectorAll<HTMLElement>(microParallaxSelector);
         targets.forEach((target) => {
           microSetters.push({
-            xTo: gsap.quickTo(target, 'x', { duration: 0.45, ease: 'power3.out', force3D: true }),
-            yTo: gsap.quickTo(target, 'y', { duration: 0.45, ease: 'power3.out', force3D: true }),
+            xTo: gsapLib.quickTo(target, 'x', { duration: 0.45, ease: 'power3.out', force3D: true }),
+            yTo: gsapLib.quickTo(target, 'y', { duration: 0.45, ease: 'power3.out', force3D: true }),
           });
         });
       }
@@ -153,7 +159,23 @@ export function useLiquidTilt<T extends HTMLElement = HTMLDivElement>(
         proxy,
         syncOptics,
       };
-    }, el);
+    })();
+
+    controlsPromiseRef.current = promise;
+    try {
+      await promise;
+    } finally {
+      if (controlsPromiseRef.current === promise) {
+        controlsPromiseRef.current = null;
+      }
+    }
+  }, [enabled, disableTransform, perspective, microParallaxSelector]);
+
+  useEffect(() => {
+    if (!enabled) {
+      controlsRef.current = null;
+      return;
+    }
 
     const clearRect = () => {
       rectRef.current = null;
@@ -165,9 +187,8 @@ export function useLiquidTilt<T extends HTMLElement = HTMLDivElement>(
       window.removeEventListener('scroll', clearRect);
       window.removeEventListener('resize', clearRect);
       controlsRef.current = null;
-      ctx.revert();
     };
-  }, [enabled, disableTransform, perspective, microParallaxSelector]);
+  }, [enabled]);
 
   const onPointerEnter = useCallback(
     (e: ReactPointerEvent<T>) => {
@@ -178,8 +199,9 @@ export function useLiquidTilt<T extends HTMLElement = HTMLDivElement>(
       if (!disableTransform) {
         el.style.willChange = 'transform';
       }
+      void ensureTiltControls();
     },
-    [enabled, disableTransform],
+    [enabled, disableTransform, ensureTiltControls],
   );
 
   const onPointerMove = useCallback(

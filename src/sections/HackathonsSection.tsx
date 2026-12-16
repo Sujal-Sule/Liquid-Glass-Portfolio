@@ -7,7 +7,7 @@ import EditorialHeading from '../components/EditorialHeading';
 import TelemetryScramble from '../components/TelemetryScramble';
 import { useCaseStudy } from '../context/CaseStudyContext';
 import { usePerformance } from '../context/PerformanceContext';
-import { gsap, useGSAP } from '../lib/gsapSetup';
+import { loadGsapSetup, useDeferredGsap } from '../hooks/useDeferredGsap';
 import { usePostPaintReady } from '../hooks/usePostPaintReady';
 import { subscribeForceMount } from '../lib/sectionPrewarm';
 import proj1Img from '../assets/images/skillswap.webp';
@@ -163,8 +163,19 @@ export default function HackathonsSection() {
       if (!section) return;
       const dividers = section.querySelectorAll('[data-ledger-divider]');
       const rows = section.querySelectorAll('[data-ledger-row-inner]');
-      gsap.set(dividers, { scaleX: 1 });
-      gsap.set(rows, { autoAlpha: 1, y: 0 });
+      dividers.forEach((el) => {
+        (el as HTMLElement).style.transform = 'scaleX(1)';
+      });
+      rows.forEach((el) => {
+        const htmlEl = el as HTMLElement;
+        htmlEl.style.opacity = '1';
+        htmlEl.style.visibility = 'visible';
+        htmlEl.style.transform = 'none';
+      });
+      void loadGsapSetup().then(({ gsap }) => {
+        gsap.set(dividers, { scaleX: 1 });
+        gsap.set(rows, { autoAlpha: 1, y: 0 });
+      });
     };
 
     const unsubscribe = subscribeForceMount('hackathons', prewarmHackathons);
@@ -173,9 +184,9 @@ export default function HackathonsSection() {
 
   const postPaintReady = usePostPaintReady(360);
 
-  useGSAP(
-    () => {
-      if (!postPaintReady) return;
+  useDeferredGsap(
+    postPaintReady,
+    ({ gsap }) => {
       const section = sectionRef.current;
       if (!section) return;
 
@@ -225,7 +236,8 @@ export default function HackathonsSection() {
 
       return () => mm.revert();
     },
-    { scope: sectionRef, dependencies: [postPaintReady] },
+    sectionRef,
+    [postPaintReady],
   );
 
   const handleRowPointerMove = (clientX: number, clientY: number) => {

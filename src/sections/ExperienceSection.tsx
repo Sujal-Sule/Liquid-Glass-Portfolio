@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Calendar, MapPin } from 'lucide-react';
-import { gsap, ScrollTrigger, useGSAP, scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
+import { useDeferredGsap } from '../hooks/useDeferredGsap';
+import { requestScrollTriggerRefresh } from '../lib/gsapRuntime';
+import type { MouseEvent } from 'react';
 import LiquidGlass, { LiquidTiltSurface } from '../components/LiquidGlass';
 import EditorialHeading from '../components/EditorialHeading';
 import TelemetryScramble from '../components/TelemetryScramble';
@@ -67,7 +69,7 @@ export default function ExperienceSection() {
     }
     document.fonts.ready.then(() => {
       if (!cancelled) {
-        scheduleScrollTriggerRefresh();
+        requestScrollTriggerRefresh();
       }
     });
     return () => {
@@ -77,9 +79,9 @@ export default function ExperienceSection() {
 
   const postPaintReady = usePostPaintReady(210);
 
-  useGSAP(
-    () => {
-      if (!postPaintReady) return;
+  useDeferredGsap(
+    postPaintReady,
+    ({ gsap, ScrollTrigger, scheduleScrollTriggerRefresh }) => {
       const section = sectionRef.current;
       const rail = railRef.current;
       if (!section || !rail) return;
@@ -146,7 +148,8 @@ export default function ExperienceSection() {
 
       return () => mm.revert();
     },
-    { scope: sectionRef, dependencies: [postPaintReady] },
+    sectionRef,
+    [postPaintReady],
   );
 
   const handleCardPointerMove = (e: MouseEvent<HTMLDivElement>) => {

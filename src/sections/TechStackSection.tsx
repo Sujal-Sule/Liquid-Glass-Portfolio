@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { gsap, useGSAP, scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
+import { useDeferredGsap } from '../hooks/useDeferredGsap';
 import { usePostPaintReady } from '../hooks/usePostPaintReady';
 import LiquidGlass from '../components/LiquidGlass';
 import EditorialHeading from '../components/EditorialHeading';
@@ -48,9 +48,9 @@ export default function TechStackSection() {
   const [hoveredRow, setHoveredRow] = useState<string | null>(null);
   const postPaintReady = usePostPaintReady(260);
 
-  useGSAP(
-    () => {
-      if (!postPaintReady) return;
+  useDeferredGsap(
+    postPaintReady,
+    ({ gsap, scheduleScrollTriggerRefresh }) => {
       const section = sectionRef.current;
       if (!section) return;
 
@@ -115,7 +115,8 @@ export default function TechStackSection() {
 
       return () => mm.revert();
     },
-    { scope: sectionRef, dependencies: [postPaintReady] },
+    sectionRef,
+    [postPaintReady],
   );
 
   return (

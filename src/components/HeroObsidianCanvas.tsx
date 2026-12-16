@@ -373,7 +373,7 @@ export default function HeroObsidianCanvas({ containerRef, isInView }: HeroObsid
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-0 z-0 transition-opacity duration-500 ease-out ${
+      className={`pointer-events-none absolute inset-0 z-0 will-change-transform ${
         hasFirstFrame ? 'opacity-100' : 'opacity-0'
       }`}
     >

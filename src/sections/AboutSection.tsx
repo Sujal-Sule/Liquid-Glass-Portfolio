@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { gsap, useGSAP, scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
+import { useDeferredGsap } from '../hooks/useDeferredGsap';
 import FadingVideo from '../components/FadingVideo';
 import EditorialHeading from '../components/EditorialHeading';
 import TelemetryScramble from '../components/TelemetryScramble';
@@ -27,9 +27,9 @@ export default function AboutSection() {
   });
   const postPaintReady = usePostPaintReady(150);
 
-  useGSAP(
-    () => {
-      if (!postPaintReady) return;
+  useDeferredGsap(
+    postPaintReady,
+    ({ gsap, scheduleScrollTriggerRefresh }) => {
       const section = sectionRef.current;
       if (!section) return;
 
@@ -157,7 +157,8 @@ export default function AboutSection() {
 
       return () => mm.revert();
     },
-    { scope: sectionRef, dependencies: [postPaintReady] },
+    sectionRef,
+    [postPaintReady],
   );
 
   return (

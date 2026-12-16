@@ -1,11 +1,5 @@
 import { useRef } from 'react';
-import {
-  gsap,
-  SplitText,
-  useGSAP,
-  scheduleChunkedWork,
-  scheduleScrollTriggerRefresh,
-} from '../lib/gsapSetup';
+import { useDeferredGsap } from '../hooks/useDeferredGsap';
 import { usePostPaintReady } from '../hooks/usePostPaintReady';
 import { Image, Film, Lightbulb } from 'lucide-react';
 import FadingVideo from '../components/FadingVideo';
@@ -44,9 +38,9 @@ export default function ExpertiseSection() {
   const portalLockedSoundRef = useRef(false);
   const postPaintReady = usePostPaintReady(90);
 
-  useGSAP(
-    () => {
-      if (!postPaintReady) return;
+  useDeferredGsap(
+    postPaintReady,
+    ({ gsap, SplitText, scheduleChunkedWork, scheduleScrollTriggerRefresh }) => {
       const wrapper = wrapperRef.current;
       const portal = portalRef.current;
       const heading = headingRef.current;
@@ -292,7 +286,8 @@ export default function ExpertiseSection() {
 
       return () => mm.revert();
     },
-    { scope: wrapperRef, dependencies: [postPaintReady] },
+    wrapperRef,
+    [postPaintReady],
   );
 
   return (

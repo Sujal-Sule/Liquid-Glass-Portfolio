@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
+import type { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassLens } from '@/components/liquid-glass/glass-lens';
 import { useSmoothScroll } from '../context/SmoothScrollContext';
 import { usePreloader } from '../context/PreloaderContext';
 import { useSound } from '../context/SoundContext';
-import { gsap, ScrollTrigger, useGSAP, scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
+import { useDeferredGsap } from '../hooks/useDeferredGsap';
 import { forceMountSection } from '../lib/sectionPrewarm';
 import { preloadResumeViewer } from '../lib/resumePrewarm';
 import { usePostPaintReady } from '../hooks/usePostPaintReady';
@@ -71,47 +72,18 @@ export default function Navbar() {
   const { scrollToSection } = useSmoothScroll();
   const { isPreloaderDone } = usePreloader();
   const { playGlassClick } = useSound();
-  const hasEnteredNavRef = useRef(false);
   const postPaintReady = usePostPaintReady(80);
+  const [navVisible, setNavVisible] = useState(() => isPreloaderDone || prefersReducedMotion());
 
   const lensTarget: NavSectionTarget | null =
     hoveredSection ?? (activeSection === 'contact' ? null : activeSection);
 
-  useLayoutEffect(() => {
-    const navEl = navRootRef.current;
-    if (!navEl) return;
-
-    if (prefersReducedMotion()) {
-      gsap.set(navEl, { y: 0, autoAlpha: 1, clearProps: 'transform,opacity,visibility' });
-      return;
+  useEffect(() => {
+    if (isPreloaderDone || prefersReducedMotion()) {
+      setNavVisible(true);
+    } else {
+      setNavVisible(false);
     }
-
-    if (!isPreloaderDone) {
-      gsap.set(navEl, { y: -18, autoAlpha: 0 });
-      return;
-    }
-
-    if (hasEnteredNavRef.current) return;
-
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        navEl,
-        { y: -18, autoAlpha: 0 },
-        {
-          y: 0,
-          autoAlpha: 1,
-          duration: 0.75,
-          delay: 0.1,
-          ease: 'power3.out',
-          clearProps: 'transform',
-          onComplete: () => {
-            hasEnteredNavRef.current = true;
-          },
-        },
-      );
-    }, navEl);
-
-    return () => ctx.revert();
   }, [isPreloaderDone]);
 
   const resolveCurrentSpySection = useCallback((): SectionId | null => {
@@ -240,9 +212,9 @@ export default function Navbar() {
     activeSectionRef.current = activeSection;
   }, [activeSection]);
 
-  useGSAP(
-    () => {
-      if (!postPaintReady) return;
+  useDeferredGsap(
+    postPaintReady,
+    ({ ScrollTrigger, scheduleScrollTriggerRefresh }) => {
       const created: Array<{ id: SectionId; trigger: ScrollTrigger }> = [];
 
       const activateFromSpy = (id: SectionId) => {
@@ -333,7 +305,8 @@ export default function Navbar() {
         created.forEach(({ trigger }) => trigger.kill());
       };
     },
-    { scope: navRootRef, dependencies: [postPaintReady] },
+    navRootRef,
+    [postPaintReady],
   );
 
   return (
@@ -349,7 +322,9 @@ export default function Navbar() {
       />
       <nav
         ref={navRootRef}
-        className="fixed top-4 left-0 right-0 z-50 px-6 sm:px-8 lg:px-10 xl:px-16 flex items-center justify-between pointer-events-none"
+        className={`fixed top-4 left-0 right-0 z-50 px-6 sm:px-8 lg:px-10 xl:px-16 flex items-center justify-between pointer-events-none transition-[transform,opacity] duration-700 ease-out ${
+          navVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'
+        }`}
       >
         <GlassButton
           size="md"

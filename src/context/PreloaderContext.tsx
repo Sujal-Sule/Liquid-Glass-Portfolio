@@ -10,7 +10,7 @@ import {
   type RefObject,
 } from 'react';
 import { useLocation } from 'react-router-dom';
-import { scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
+import { requestScrollTriggerRefresh } from '../lib/gsapRuntime';
 import { useSmoothScroll } from './SmoothScrollContext';
 
 const SESSION_KEY = 'sujal_intro_seen';
@@ -162,7 +162,7 @@ export function PreloaderProvider({ children }: { children: ReactNode }) {
     document.body.style.overflow = '';
     setLocked(false);
     window.scrollTo({ top: 0, behavior: 'auto' });
-    scheduleScrollTriggerRefresh();
+    requestScrollTriggerRefresh();
   }, [isCurtainMounted, setLocked]);
 
   useEffect(() => {

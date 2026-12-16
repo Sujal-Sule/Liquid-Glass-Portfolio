@@ -551,7 +551,29 @@ export function GlassLayer({
     pulseRef.current?.()
   }, [pulse])
 
+  const [nearViewport, setNearViewport] = useState(
+    () => typeof window === 'undefined' || typeof IntersectionObserver === 'undefined',
+  )
+
   useEffect(() => {
+    if (disabled || nearViewport) return
+    const host = canvasRef.current?.parentElement
+    if (!host) return
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setNearViewport(true)
+          io.disconnect()
+        }
+      },
+      { rootMargin: '250px 0px', threshold: 0 },
+    )
+    io.observe(host)
+    return () => io.disconnect()
+  }, [disabled, nearViewport])
+
+  useEffect(() => {
+    if (!nearViewport) return
     const canvas = canvasRef.current
     const host = canvas?.parentElement
     const ctx = canvas?.getContext('2d')
@@ -1305,7 +1327,7 @@ export function GlassLayer({
       nodRef.current = null
       unlit()
     }
-  }, [material, backdrop, live, roomX, roomY, fixedWidth, except, trigger, disabled, swell, pull])
+  }, [material, backdrop, live, roomX, roomY, fixedWidth, except, trigger, disabled, swell, pull, nearViewport])
 
   return (
     <>

@@ -1,9 +1,8 @@
-import { Suspense, lazy, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { useSound } from '../context/SoundContext';
 import { usePreloader } from '../context/PreloaderContext';
-import { gsap } from '../lib/gsapSetup';
 
 const SoundMixerPopover = lazy(() => import('./SoundMixerPopover'));
 
@@ -18,48 +17,8 @@ export default function SoundToggle() {
   const { isAmbientPlaying } = useSound();
   const { isPreloaderDone } = usePreloader();
 
-  const wrapperRef = useRef<HTMLDivElement>(null);
-  const hasEnteredRef = useRef(false);
   const [shouldMountMixer, setShouldMountMixer] = useState(false);
   const [openOnMount, setOpenOnMount] = useState(false);
-
-  useLayoutEffect(() => {
-    const wrapper = wrapperRef.current;
-    if (!wrapper) return;
-
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion) {
-      gsap.set(wrapper, { y: 0, autoAlpha: 1, clearProps: 'transform,opacity,visibility' });
-      return;
-    }
-
-    if (!isPreloaderDone) {
-      gsap.set(wrapper, { y: -18, autoAlpha: 0 });
-      return;
-    }
-
-    if (hasEnteredRef.current) return;
-
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        wrapper,
-        { y: -18, autoAlpha: 0 },
-        {
-          y: 0,
-          autoAlpha: 1,
-          duration: 0.75,
-          delay: 0.14,
-          ease: 'power3.out',
-          clearProps: 'transform',
-          onComplete: () => {
-            hasEnteredRef.current = true;
-          },
-        },
-      );
-    }, wrapper);
-
-    return () => ctx.revert();
-  }, [isPreloaderDone]);
 
   const preloadMixer = () => {
     void import('./SoundMixerPopover');
@@ -125,8 +84,11 @@ export default function SoundToggle() {
 
   return (
     <div
-      ref={wrapperRef}
-      className={!isPreloaderDone ? 'pointer-events-none opacity-0 invisible' : 'pointer-events-auto'}
+      className={`transition-[transform,opacity] duration-700 ease-out will-change-transform ${
+        isPreloaderDone
+          ? 'translate-y-0 opacity-100 pointer-events-auto'
+          : '-translate-y-[18px] opacity-0 pointer-events-none invisible'
+      }`}
     >
       {shouldMountMixer ? (
         <Suspense fallback={fallbackTrigger}>
