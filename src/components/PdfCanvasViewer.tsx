@@ -4,8 +4,19 @@ import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { ExternalLink, FileDown, FileText } from 'lucide-react';
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { usePerformance } from '../context/PerformanceContext';
+import { getCachedResumePdfBytes, loadResumePdfBytes } from '../lib/resumePrewarm';
+import ResumePaperSkeleton from './ResumePaperSkeleton';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+
+let workerWarmPromise: Promise<unknown> | null = null;
+export function preloadPdfWorker(): Promise<unknown> {
+  if (typeof window === 'undefined') return Promise.resolve();
+  if (!workerWarmPromise) {
+    workerWarmPromise = fetch(pdfWorkerUrl).catch(() => undefined);
+  }
+  return workerWarmPromise;
+}
 
 interface PdfLinkRegion {
   id: string;
@@ -37,12 +48,14 @@ export default function PdfCanvasViewer({ url, fileName }: PdfCanvasViewerProps)
   const [containerWidth, setContainerWidth] = useState(0);
   const [pages, setPages] = useState<RenderedPdfPage[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [hasPaintedFirstPage, setHasPaintedFirstPage] = useState(false);
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
     const updateWidth = () => {
+      if (el.clientWidth <= 0) return;
       const next = Math.max(260, Math.floor(el.clientWidth));
       setContainerWidth((prev) => (Math.abs(prev - next) >= 4 ? next : prev));
     };
@@ -55,33 +68,41 @@ export default function PdfCanvasViewer({ url, fileName }: PdfCanvasViewerProps)
 
   useEffect(() => {
     let cancelled = false;
+    let activeTask: pdfjsLib.PDFDocumentLoadingTask | null = null;
     setStatus('loading');
-    const loadingTask = pdfjsLib.getDocument({ url });
+    setHasPaintedFirstPage(false);
 
-    loadingTask.promise
-      .then((doc) => {
-        if (cancelled) {
-          void loadingTask.destroy();
-          return;
-        }
-        pdfDocRef.current = doc;
-        setPages(
-          Array.from({ length: doc.numPages }, (_, index) => ({
-            pageNumber: index + 1,
-            width: 0,
-            height: 0,
-            links: [],
-          })),
-        );
-        setStatus('ready');
-      })
-      .catch(() => {
-        if (!cancelled) setStatus('error');
-      });
+    const openDocument = async () => {
+      const cached = getCachedResumePdfBytes() ?? (await loadResumePdfBytes());
+      if (cancelled) return;
+
+      const loadingTask = cached ? pdfjsLib.getDocument({ data: cached }) : pdfjsLib.getDocument({ url });
+      activeTask = loadingTask;
+
+      const doc = await loadingTask.promise;
+      if (cancelled) {
+        void loadingTask.destroy();
+        return;
+      }
+      pdfDocRef.current = doc;
+      setPages(
+        Array.from({ length: doc.numPages }, (_, index) => ({
+          pageNumber: index + 1,
+          width: 0,
+          height: 0,
+          links: [],
+        })),
+      );
+      setStatus('ready');
+    };
+
+    void openDocument().catch(() => {
+      if (!cancelled) setStatus('error');
+    });
 
     return () => {
       cancelled = true;
-      void loadingTask.destroy();
+      void activeTask?.destroy();
       pdfDocRef.current = null;
     };
   }, [url]);
@@ -126,6 +147,9 @@ export default function PdfCanvasViewer({ url, fileName }: PdfCanvasViewerProps)
             renderTasks.push(task);
             try {
               await task.promise;
+              if (!cancelled && i === 1) {
+                setHasPaintedFirstPage(true);
+              }
             } catch {
               if (cancelled) return;
             }
@@ -223,11 +247,10 @@ export default function PdfCanvasViewer({ url, fileName }: PdfCanvasViewerProps)
   }
 
   return (
-    <div ref={containerRef} className="w-full flex flex-col items-center gap-4">
-      {status === 'loading' && (
-        <div className="w-full min-h-[540px] flex flex-col items-center justify-center gap-3 p-6 text-center text-white/75 font-body text-sm">
-          <FileText className="w-8 h-8 text-[#99F6E4]" aria-hidden="true" />
-          <span>Rendering high-resolution PDF pages…</span>
+    <div ref={containerRef} className="relative w-full flex flex-col items-center gap-4">
+      {!hasPaintedFirstPage && (
+        <div className={pages.length > 0 ? 'absolute inset-x-0 top-0 z-10 pointer-events-none' : 'w-full'}>
+          <ResumePaperSkeleton />
         </div>
       )}
 
@@ -235,7 +258,9 @@ export default function PdfCanvasViewer({ url, fileName }: PdfCanvasViewerProps)
         <div
           key={page.pageNumber}
           data-cursor-surface="light"
-          className="relative w-full bg-white rounded-xl overflow-hidden shadow-[0_8px_30px_rgba(0,0,0,0.35)] border border-neutral-200/80"
+          className={`relative w-full bg-white rounded-xl overflow-hidden shadow-[0_8px_30px_rgba(0,0,0,0.35)] border border-neutral-200/80 transition-opacity duration-300 ease-out ${
+            hasPaintedFirstPage ? 'opacity-100' : 'opacity-0'
+          }`}
         >
           <canvas
             ref={(node) => {

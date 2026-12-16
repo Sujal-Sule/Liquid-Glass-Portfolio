@@ -8,6 +8,7 @@ import { usePreloader } from '../context/PreloaderContext';
 import { useSound } from '../context/SoundContext';
 import { gsap, ScrollTrigger, useGSAP, scheduleScrollTriggerRefresh } from '../lib/gsapSetup';
 import { forceMountSection } from '../lib/sectionPrewarm';
+import { preloadResumeViewer } from '../lib/resumePrewarm';
 import { usePostPaintReady } from '../hooks/usePostPaintReady';
 
 type NavSectionTarget =
@@ -157,6 +158,10 @@ export default function Navbar() {
   const prewarmTarget = useCallback((target: SectionId) => {
     if (target === 'hackathons' || target === 'contact' || target === 'archives') {
       forceMountSection(target);
+    } else if (target === 'resume') {
+      void preloadResumeViewer().then(() => {
+        window.dispatchEvent(new CustomEvent('sujal:resume-prewarm'));
+      });
     }
   }, []);
 
@@ -386,6 +391,7 @@ export default function Navbar() {
                     setHoveredSection(link.target);
                     prewarmTarget(link.target);
                   }}
+                  onPointerEnter={() => prewarmTarget(link.target)}
                   onPointerDown={() => prewarmTarget(link.target)}
                   onFocus={() => {
                     setHoveredSection(link.target);
@@ -493,6 +499,7 @@ export default function Navbar() {
                   key={link.name}
                   type="button"
                   aria-current={isActive ? 'location' : undefined}
+                  onPointerEnter={() => prewarmTarget(link.target)}
                   onPointerDown={() => prewarmTarget(link.target)}
                   onClick={() => {
                     prewarmTarget(link.target);

@@ -13,12 +13,14 @@ import {
 import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import LiquidGlass from '../components/LiquidGlass';
+import ResumePaperSkeleton from '../components/ResumePaperSkeleton';
 import TelemetryScramble from '../components/TelemetryScramble';
 import { useSound } from '../context/SoundContext';
 import { BRIGHT_SWEEP_COLORS, useResumeDownloadSweep } from '../hooks/useResumeDownloadSweep';
 import { resumeData } from '../data/resume';
+import { loadPdfCanvasViewerComponent, preloadResumeViewer } from '../lib/resumePrewarm';
 
-const PdfCanvasViewer = lazy(() => import('../components/PdfCanvasViewer'));
+const PdfCanvasViewer = lazy(loadPdfCanvasViewerComponent);
 
 type ResumeViewerMode = 'normal' | 'interactive';
 
@@ -48,22 +50,72 @@ export default function ResumeSection() {
     if (!target) return;
 
     if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
+      void preloadResumeViewer();
       setShouldMountPdf(true);
       return;
     }
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setShouldMountPdf(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '300px 0px', threshold: 0 },
-    );
+    let observer: IntersectionObserver | null = null;
+    const activatePrewarmAndMount = () => {
+      void preloadResumeViewer();
+      setShouldMountPdf(true);
+      observer?.disconnect();
+    };
 
-    observer.observe(target);
-    return () => observer.disconnect();
+    const armObserver = () => {
+      if (observer) return;
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) {
+            activatePrewarmAndMount();
+          }
+        },
+        { rootMargin: '1200px 0px', threshold: 0 },
+      );
+      observer.observe(target);
+    };
+
+    const onPrewarmEvent = () => activatePrewarmAndMount();
+    const onScrollStart = () => {
+      removeScrollListeners();
+      armObserver();
+    };
+    const onKeyScroll = (e: KeyboardEvent) => {
+      if (
+        e.key === 'ArrowDown' ||
+        e.key === 'PageDown' ||
+        e.key === 'End' ||
+        e.key === ' '
+      ) {
+        onScrollStart();
+      }
+    };
+
+    function removeScrollListeners() {
+      window.removeEventListener('scroll', onScrollStart);
+      window.removeEventListener('wheel', onScrollStart);
+      window.removeEventListener('touchmove', onScrollStart);
+      window.removeEventListener('sujal:nav-jump', onScrollStart);
+      window.removeEventListener('keydown', onKeyScroll);
+    }
+
+    window.addEventListener('sujal:resume-prewarm', onPrewarmEvent);
+
+    if (window.scrollY > 12) {
+      armObserver();
+    } else {
+      window.addEventListener('scroll', onScrollStart, { passive: true });
+      window.addEventListener('wheel', onScrollStart, { passive: true });
+      window.addEventListener('touchmove', onScrollStart, { passive: true });
+      window.addEventListener('sujal:nav-jump', onScrollStart);
+      window.addEventListener('keydown', onKeyScroll);
+    }
+
+    return () => {
+      window.removeEventListener('sujal:resume-prewarm', onPrewarmEvent);
+      removeScrollListeners();
+      observer?.disconnect();
+    };
   }, [shouldMountPdf]);
 
   const primaryEdu = resumeData.education[0];
@@ -280,28 +332,20 @@ export default function ResumeSection() {
                   data-lenis-prevent=""
                   className="h-[560px] sm:h-[640px] lg:h-full lg:absolute lg:inset-0 rounded-xl overflow-y-auto overscroll-contain py-3"
                 >
-                {viewerMode === 'normal' ? (
-                  shouldMountPdf ? (
-                    <Suspense
-                      fallback={
-                        <div className="w-full h-full min-h-[520px] flex flex-col items-center justify-center gap-3 p-6 text-center text-white/75 font-body text-sm">
-                          <FileText className="w-8 h-8 text-[#99F6E4]" aria-hidden="true" />
-                          <span>Loading PDF renderer…</span>
-                        </div>
-                      }
-                    >
+                <div className={viewerMode === 'normal' ? 'block' : 'hidden'}>
+                  {shouldMountPdf ? (
+                    <Suspense fallback={<ResumePaperSkeleton />}>
                       <PdfCanvasViewer
                         url={resumeData.pdfPath}
                         fileName={resumeData.pdfFileName}
                       />
                     </Suspense>
                   ) : (
-                    <div className="w-full h-full min-h-[520px] flex flex-col items-center justify-center gap-3 p-6 text-center text-white/75 font-body text-sm">
-                      <FileText className="w-8 h-8 text-[#99F6E4]" aria-hidden="true" />
-                      <span>Preparing live PDF preview…</span>
-                    </div>
-                  )
-                ) : (
+                    <ResumePaperSkeleton />
+                  )}
+                </div>
+
+                {viewerMode === 'interactive' && (
                   <article
                     data-cursor-surface="light"
                     aria-label="Interactive ATS Résumé document"
